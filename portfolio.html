@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imam Mujahid · Game Programmer & Technical Artist</title>
+<meta name="description" content="Game programmer (Unity, Unreal), technical artist and video editor based in Jakarta.">
+<meta property="og:title" content="Imam Mujahid · Game Programmer & Technical Artist">
+<meta property="og:description" content="Unity & Unreal game programmer, technical artist and video editor from Jakarta.">
+<meta name="theme-color" content="#f6f7fb">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7fb; --card:rgba(255,255,255,.72); --card-solid:#fff; --fg:#141824; --muted:#5d6478;
+  --line:rgba(20,24,36,.09); --chip:rgba(20,24,36,.05);
+  --b1:#4f8cff; --b2:#9b6bff; --b3:#ff6fae; --b4:#2fd3c9;
+  --grad:linear-gradient(100deg,var(--b1),var(--b2) 50%,var(--b3));
+  --blob-o:.55; --shadow:0 8px 30px rgba(30,40,80,.08);
+}
+[data-theme="dark"]{
+  --bg:#0a0c13; --card:rgba(22,25,37,.68); --card-solid:#161925; --fg:#eef0f7; --muted:#9aa1b5;
+  --line:rgba(255,255,255,.08); --chip:rgba(255,255,255,.06); --blob-o:.38; --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,Roboto,sans-serif;
+  background:var(--bg); color:var(--fg); line-height:1.55; min-height:100vh;
+  -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  transition:background .4s,color .4s;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* animated gradient background */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;opacity:var(--blob-o);transition:opacity .4s}
+.blob.a{background:radial-gradient(circle,var(--b1) 0,transparent 62%);top:-35vmax;left:-25vmax;animation:drift1 22s ease-in-out infinite alternate}
+.blob.b{background:radial-gradient(circle,var(--b2) 0,transparent 62%);top:10vh;right:-40vmax;animation:drift2 26s ease-in-out infinite alternate}
+.blob.c{background:radial-gradient(circle,var(--b3) 0,transparent 62%);bottom:-45vmax;left:-10vmax;animation:drift3 30s ease-in-out infinite alternate}
+.blob.d{background:radial-gradient(circle,var(--b4) 0,transparent 62%);bottom:-30vmax;right:-30vmax;opacity:calc(var(--blob-o)*.6);animation:drift1 34s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(18vw,22vh) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-22vw,18vh) scale(.9)}}
+@keyframes drift3{to{transform:translate(20vw,-25vh) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.blob{animation:none!important}html{scroll-behavior:auto}}
+
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;max-width:560px;margin:0 auto}
+.top .back{font-size:.85rem;font-weight:600;color:var(--muted);margin-right:auto;padding:8px 4px}
+.pill-btn{height:40px;min-width:40px;padding:0 14px;border-radius:999px;background:var(--card);
+  border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font-weight:700;font-size:.85rem;display:grid;place-items:center;transition:transform .15s}
+.pill-btn:active,.btn:active,.tab:active,.icon-btn:active{transform:scale(.94)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);margin-top:16px}
+h2{font-size:1.25rem;font-weight:800;letter-spacing:-.01em;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--grad)}
+.muted{color:var(--muted)}
+
+/* hero */
+.hero{text-align:center;padding-top:28px}
+.avatar-wrap{position:relative;width:168px;height:168px;margin:0 auto 18px}
+.avatar-wrap svg.avatar{width:100%;height:100%;border-radius:50%;box-shadow:0 10px 40px rgba(155,107,255,.35)}
+.badge{position:absolute;width:46px;height:46px;border-radius:16px;background:var(--card-solid);
+  border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--shadow);animation:bob 4s ease-in-out infinite}
+.badge svg{width:24px;height:24px}
+.badge.g{left:-14px;top:22px}
+.badge.v{right:-14px;top:40px;animation-delay:-1.3s}
+.badge.n{right:2px;bottom:-6px;animation-delay:-2.6s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+h1{font-size:2.1rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.role{font-weight:600;margin-top:6px}
+.loc{font-size:.9rem;color:var(--muted);margin-top:2px}
+.actions{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.btn{height:46px;padding:0 20px;border-radius:999px;font-weight:700;font-size:.92rem;display:inline-flex;
+  align-items:center;gap:8px;transition:transform .15s}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:0 6px 20px rgba(120,100,255,.35)}
+.btn.ghost{background:var(--chip);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
+.stat{background:var(--chip);border-radius:16px;padding:12px 6px}
+.stat b{display:block;font-size:1.25rem;font-weight:800}
+.stat span{font-size:.72rem;color:var(--muted);line-height:1.25;display:block}
+
+/* tabs */
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px 4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:40px;padding:0 16px;border-radius:999px;background:var(--chip);border:1px solid var(--line);
+  font-weight:700;font-size:.85rem;transition:transform .15s,background .25s,color .25s}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:transparent}
+.panel{display:none;margin-top:16px;animation:fade .35s ease}
+.panel.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.panel-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff}
+.ico svg{width:24px;height:24px}
+.panel-head h3{font-size:1.05rem;font-weight:800;line-height:1.25}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);margin-left:4px;vertical-align:middle}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:.78rem;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+
+/* experience */
+details{border-top:1px solid var(--line)}
+details:first-of-type{border-top:0}
+summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:.95rem}
+.s-text{flex:1;min-width:0}
+.s-text b{display:block;font-size:.98rem;line-height:1.3}
+.s-text span{font-size:.8rem;color:var(--muted)}
+.chev{width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;transition:transform .25s;flex:none}
+details[open] .chev{transform:rotate(180deg)}
+.s-text .now{font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(47,211,201,.16);color:#14a89f;margin-left:6px}
+.detail{padding:0 0 16px 54px;font-size:.9rem;animation:fade .3s ease}
+.role-list{list-style:none}
+.role-list li{position:relative;padding:0 0 12px 16px}
+.role-list li::before{content:"";position:absolute;left:0;top:8px;width:7px;height:7px;border-radius:50%;background:var(--b2)}
+.role-list li b{display:block;font-size:.9rem}
+.role-list li span{font-size:.78rem;color:var(--muted)}
+
+/* carousel */
+.car-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.car-head h2{margin:0}
+.arrows{display:flex;gap:6px}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:var(--chip);border:1px solid var(--line);display:grid;place-items:center;transition:transform .15s,opacity .2s}
+.icon-btn:disabled{opacity:.35}
+.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -22px;padding:0 22px 4px;scroll-padding:0 22px}
+.track::-webkit-scrollbar{display:none}
+.proj{flex:0 0 84%;scroll-snap-align:start;background:var(--card-solid);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{height:130px;display:grid;place-items:center;position:relative;color:#fff}
+.thumb svg{width:52px;height:52px;opacity:.95}
+.thumb .kind{position:absolute;left:12px;top:12px;font-size:.7rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px)}
+.proj-body{padding:16px;display:flex;flex-direction:column;flex:1}
+.proj-body h3{font-size:1.02rem;font-weight:800}
+.proj-body .r{flex:none;font-size:.8rem;color:var(--muted);margin:2px 0 8px}
+.proj-body p{font-size:.86rem;flex:1}
+.proj-body .chips{margin-top:10px}
+.play{margin-top:12px;align-self:flex-start;height:38px;padding:0 14px;font-size:.82rem}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:14px}
+.dot{width:8px;height:8px;border-radius:999px;background:var(--line);transition:width .25s,background .25s}
+.dot.on{width:22px;background:var(--b2)}
+
+/* education */
+.edu-top{display:flex;gap:12px;align-items:center}
+.awards{display:grid;gap:8px;margin-top:14px}
+.award{display:flex;gap:12px;align-items:center;background:var(--chip);border-radius:16px;padding:12px 14px}
+.award .em{font-size:1.4rem}
+.award b{display:block;font-size:.9rem;line-height:1.3}
+.award span{font-size:.78rem;color:var(--muted)}
+
+/* contact */
+.links{display:grid;gap:8px}
+.link{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--chip);border:1px solid var(--line);font-weight:700;font-size:.92rem;transition:transform .15s}
+.link:active{transform:scale(.97)}
+.link .ico{width:38px;height:38px;border-radius:12px}
+.link .ico svg{width:20px;height:20px}
+.link small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;overflow-wrap:anywhere}
+.link .go{margin-left:auto;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,30px);opacity:0;
+  background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:.85rem;transition:.3s;pointer-events:none;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;font-size:.8rem;color:var(--muted);margin-top:28px}
+footer a{font-weight:700;color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div><div class="blob d"></div></div>
+
+<div class="top">
+  <a class="back" href="./" data-id="← Testing Ground">← Testing Ground</a>
+  <button class="pill-btn" id="langBtn" aria-label="Switch language">ID</button>
+  <button class="pill-btn" id="themeBtn" aria-label="Switch dark or light mode">☾</button>
+</div>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="card hero">
+    <div class="avatar-wrap">
+      <svg class="avatar" viewBox="0 0 200 200" role="img" aria-label="Illustration of Imam">
+        <defs>
+          <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".55" stop-color="#9b6bff"/><stop offset="1" stop-color="#ff6fae"/></linearGradient>
+          <clipPath id="cc"><circle cx="100" cy="100" r="100"/></clipPath>
+        </defs>
+        <circle cx="100" cy="100" r="100" fill="url(#ag)"/>
+        <g clip-path="url(#cc)">
+          <circle cx="100" cy="100" r="74" fill="#fff" opacity=".12"/>
+          <!-- body -->
+          <path d="M28 205 C30 160 62 146 100 146 C138 146 170 160 172 205Z" fill="#1c1e27"/>
+          <path d="M82 147 L100 192 L118 147Z" fill="#f4f4f6"/>
+          <path d="M82 147 L94 176 L76 158Z M118 147 L106 176 L124 158Z" fill="#2b2e3a"/>
+          <!-- neck -->
+          <path d="M88 122 h24 v26 q-12 10 -24 0z" fill="#c78f62"/>
+          <!-- ears -->
+          <ellipse cx="66" cy="98" rx="6" ry="9" fill="#d29a6c"/><ellipse cx="134" cy="98" rx="6" ry="9" fill="#d29a6c"/>
+          <!-- head -->
+          <ellipse cx="100" cy="94" rx="34" ry="39" fill="#dda57a"/>
+          <!-- hair -->
+          <path d="M64 92 C58 56 80 38 104 39 C130 40 146 58 137 92 C134 78 128 70 121 66 C112 76 96 80 80 74 C74 80 68 85 64 92Z" fill="#16161c"/>
+          <path d="M80 74 C92 60 110 54 124 58 C116 50 98 48 86 56Z" fill="#26262e"/>
+          <!-- brows -->
+          <path d="M77 86 q9 -5 18 -1 M105 85 q9 -4 18 1" stroke="#16161c" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- glasses -->
+          <g fill="rgba(255,255,255,.18)" stroke="#15151a" stroke-width="3">
+            <rect x="74" y="90" width="23" height="16" rx="5"/><rect x="103" y="90" width="23" height="16" rx="5"/>
+          </g>
+          <path d="M97 96 h6 M74 95 l-8 -2 M126 95 l8 -2" stroke="#15151a" stroke-width="3" stroke-linecap="round"/>
+          <!-- eyes -->
+          <circle cx="86" cy="98" r="2.6" fill="#16161c"/><circle cx="114" cy="98" r="2.6" fill="#16161c"/>
+          <!-- nose & mouth -->
+          <path d="M100 103 q-3 7 1 9" stroke="#b5784e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M91 119 q9 6 18 0" stroke="#8a4a35" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <div class="badge g" title="Game dev"><svg viewBox="0 0 24 24" fill="none" stroke="#4f8cff" stroke-width="2" stroke-linecap="round"><path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/><path d="M7 10.5v3M5.5 12h3"/><circle cx="16" cy="11" r=".6" fill="#4f8cff"/><circle cx="17.5" cy="12.8" r=".6" fill="#4f8cff"/></svg></div>
+      <div class="badge v" title="Video editing"><svg viewBox="0 0 24 24" fill="none" stroke="#ff6fae" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="#ff6fae"/></svg></div>
+      <div class="badge n" title="Node-based visuals"><svg viewBox="0 0 24 24" fill="none" stroke="#9b6bff" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="5" cy="18" r="2.5"/><path d="M7.5 6c6 0 4 6 9 6M7.5 18c6 0 4-6 9-6"/></svg></div>
+    </div>
+    <h1>Imam Mujahid</h1>
+    <p class="role" data-id="Game Programmer · Technical Artist">Game Programmer · Technical Artist</p>
+    <p class="loc" data-id="Jakarta, Indonesia · Remote">Jakarta, Indonesia · Remote</p>
+    <div class="actions">
+      <a class="btn primary" href="#contact" data-id="Hubungi saya">Get in touch</a>
+      <a class="btn ghost" href="https://imjhd.itch.io/" target="_blank" rel="noopener" data-id="Game saya">My games</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>3+</b><span data-id="tahun bikin game">years making games</span></div>
+      <div class="stat"><b>6+</b><span data-id="tahun edit video">years editing video</span></div>
+      <div class="stat"><b>24</b><span data-id="tahun jadi manusia">years being human</span></div>
+    </div>
+  </section>
+
+  <!-- WHAT I DO -->
+  <section class="card">
+    <h2 data-id="Yang saya kerjakan">What I do</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="p1" data-id="Pemrograman Game">Game Programming</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="p2" data-id="Technical Art">Technical Art</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="p3" data-id="Video & Motion">Video & Motion</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="p4" data-id="TouchDesigner">TouchDesigner</button>
+    </div>
+
+    <div class="panel on" id="p1" role="tabpanel">
+      <div class="panel-head"><div class="ico" style="background:linear-gradient(135deg,#4f8cff,#6f6bff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></div>
+        <h3 data-id="Unity & Unreal Engine">Unity & Unreal Engine</h3></div>
+      <p data-id="Programmer full-time di Kaigan Games. Saya membangun gameplay, sistem, dan UI dengan C# di Unity, dan Blueprint di Unreal Engine 5: mulai dari mekanik pemain dan AI musuh sampai menu, HUD, dan sistem quest.">Full-time programmer at Kaigan Games. I build gameplay, systems and UI in Unity with C#, and in Unreal Engine 5 with Blueprints: from player mechanics and enemy AI to menus, HUDs and quest systems.</p>
+      <div class="chips"><span class="chip">Unity</span><span class="chip">C#</span><span class="chip">Unreal Engine 5</span><span class="chip">Blueprints</span><span class="chip" data-id="Gameplay & AI">Gameplay & AI</span><span class="chip" data-id="Sistem UI">UI systems</span><span class="chip">OOP</span></div>
+    </div>
+
+    <div class="panel" id="p2" role="tabpanel">
+      <div class="panel-head"><div class="ico" style="background:linear-gradient(135deg,#9b6bff,#ff6fae)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
+        <h3 data-id="Shader, material & aset 3D">Shaders, materials & 3D</h3></div>
+      <p data-id="Saya menjembatani art dan kode: membuat shader dan material, dan mengerti pipeline 3D dari modeling, sculpting, topologi, sampai texturing.">I bridge art and code: writing shaders and materials, with a 3D background that covers modeling, sculpting, topology and texturing.</p>
+      <div class="chips"><span class="chip">Shaders</span><span class="chip">Materials</span><span class="chip">Blender</span><span class="chip">ZBrush</span><span class="chip">Substance Painter</span><span class="chip">3ds Max</span></div>
+    </div>
+
+    <div class="panel" id="p3" role="tabpanel">
+      <div class="panel-head"><div class="ico" style="background:linear-gradient(135deg,#ff6fae,#ff9a5a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff"/></svg></div>
+        <h3 data-id="Video editor sejak 2020">Video editor since 2020</h3></div>
+      <p data-id="Bercerita lewat video adalah awal semuanya: lomba film pendek di sekolah, lalu edit video mingguan untuk Nailingua, dari trimming sampai motion graphics, thumbnail, SEO, dan transkrip dalam bahasa Inggris dan Indonesia.">Storytelling through video is where it all started: short-film competitions at school, then weekly edits for Nailingua, from trimming to motion graphics, thumbnails, SEO and transcripts in English and Indonesian.</p>
+      <div class="chips"><span class="chip">Video Editing</span><span class="chip">Motion Graphics</span><span class="chip" data-id="Thumbnail">Thumbnails</span><span class="chip">YouTube SEO</span><span class="chip" data-id="Transkripsi EN/ID">EN/ID transcription</span></div>
+    </div>
+
+    <div class="panel" id="p4" role="tabpanel">
+      <div class="panel-head"><div class="ico" style="background:linear-gradient(135deg,#2fd3c9,#4f8cff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="5" cy="18" r="2.5"/><path d="M7.5 6c6 0 4 6 9 6M7.5 18c6 0 4-6 9-6"/></svg></div>
+        <h3><span data-id="Visual real-time">Real-time visuals</span> <span class="tag" data-id="sedang dieksplor">exploring</span></h3></div>
+      <p data-id="Penggemar pemula TouchDesigner. Saya bereksperimen dengan visual generatif berbasis node, tempat di mana pemrograman, art, dan motion bertemu.">A rookie and enthusiast in TouchDesigner. I experiment with node-based, generative visuals, the place where programming, art and motion meet.</p>
+      <div class="chips"><span class="chip">TouchDesigner</span><span class="chip" data-id="Visual generatif">Generative visuals</span><span class="chip" data-id="Alur kerja node">Node workflows</span></div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE -->
+  <section class="card">
+    <h2 data-id="Pengalaman">Experience</h2>
+    <details open>
+      <summary>
+        <div class="logo" style="background:linear-gradient(135deg,#3a2a7a,#a34dd6)">K</div>
+        <div class="s-text"><b>Kaigan Games Entertainment<span class="now" data-id="Sekarang">Now</span></b><span data-id="3 thn 6 bln · Kuala Lumpur · Remote">3 yrs 6 mos · Kuala Lumpur · Remote</span></div>
+        <div class="chev">⌄</div>
+      </summary>
+      <div class="detail">
+        <ul class="role-list">
+          <li><b>Programmer</b><span data-id="Full-time · Jan 2025 – sekarang">Full-time · Jan 2025 – present</span></li>
+          <li><b>Unity Developer</b><span data-id="Kontrak · Okt 2024 – Jan 2025">Contract · Oct 2024 – Jan 2025</span></li>
+          <li><b>Unity Developer</b><span data-id="Paruh waktu · Okt 2023 – Okt 2024">Part-time · Oct 2023 – Oct 2024</span></li>
+          <li><b>Game Programmer</b><span data-id="Magang · Jul – Okt 2023">Internship · Jul – Oct 2023</span></li>
+        </ul>
+        <p class="muted" data-id="Dari magang sampai programmer full-time, dengan Unity dan C#.">From intern to full-time programmer, working in Unity and C#.</p>
+      </div>
+    </details>
+    <details>
+      <summary>
+        <div class="logo" style="background:linear-gradient(135deg,#3cc7bd,#2a9d95)">N</div>
+        <div class="s-text"><b>Nailingua<span class="now" data-id="Sekarang">Now</span></b><span data-id="Video Editor · Paruh waktu · Nov 2020 – sekarang">Video Editor · Part-time · Nov 2020 – present</span></div>
+        <div class="chev">⌄</div>
+      </summary>
+      <div class="detail">
+        <p data-id="Edit video mingguan, dari trimming sampai motion graphics. Juga membuat thumbnail, mengurus SEO (deskripsi dan tag), dan mentranskrip video ke bahasa Inggris dan Indonesia.">Weekly video edits, from trimming to motion graphics. Also thumbnails, SEO (descriptions and tags), and transcribing videos into English and Indonesian.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="card">
+    <div class="car-head">
+      <h2 data-id="Proyek">Projects</h2>
+      <div class="arrows">
+        <button class="icon-btn" id="prev" aria-label="Previous">‹</button>
+        <button class="icon-btn" id="next" aria-label="Next">›</button>
+      </div>
+    </div>
+    <div class="track" id="track">
+      <article class="proj">
+        <div class="thumb" style="background:linear-gradient(135deg,#4f8cff,#2fd3c9)"><span class="kind">Game jam · Unity</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 7c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0"/></svg></div>
+        <div class="proj-body"><h3>Take a deep breath!</h3><p class="r" data-id="Programmer · Level 99 jam">Programmer · Level 99 jam</p>
+          <p data-id="Membangun level manager dan seluruh UI: HUD dan main menu.">Built the level manager and all of the UI: the HUD and main menu.</p>
+          <div class="chips"><span class="chip">Unity</span><span class="chip">C#</span></div>
+          <a class="btn ghost play" href="https://imjhd.itch.io/take-a-deep-breath" target="_blank" rel="noopener" data-id="Main di itch.io ↗">Play on itch.io ↗</a></div>
+      </article>
+      <article class="proj">
+        <div class="thumb" style="background:linear-gradient(135deg,#ff6fae,#ff9a5a)"><span class="kind">Uni Game Dev League</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="m3 8 4.5 3L12 4l4.5 7L21 8l-2 11H5z"/></svg></div>
+        <div class="proj-body"><h3>BRIM: The Boss</h3><p class="r" data-id="Game designer · Tim 10 orang · 2023">Game designer · Team of 10 · 2023</p>
+          <p data-id="Liga game jam 3 bulan dari Nine66. Saya mendesain dan memprogram main menu serta menambahkan animasi UI.">A 3-month game jam league by Nine66. I designed and programmed the main menu and added UI animation.</p>
+          <div class="chips"><span class="chip">Unity</span><span class="chip">UI animation</span></div>
+          <a class="btn ghost play" href="https://kudoshi.itch.io/brim-the-boss" target="_blank" rel="noopener" data-id="Main di itch.io ↗">Play on itch.io ↗</a></div>
+      </article>
+      <article class="proj">
+        <div class="thumb" style="background:linear-gradient(135deg,#9b6bff,#4f8cff)"><span class="kind">Game jam · Unity</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></div>
+        <div class="proj-body"><h3>Skill Showdown</h3><p class="r" data-id="Game designer · Proyek tim">Game designer · Team project</p>
+          <p data-id="Membuat level design dan UI dalam game.">Created the level design and the in-game UI.</p>
+          <div class="chips"><span class="chip">Unity</span><span class="chip">Level design</span></div>
+          <a class="btn ghost play" href="https://nixon-voxell.itch.io/skill-showdown" target="_blank" rel="noopener" data-id="Main di itch.io ↗">Play on itch.io ↗</a></div>
+      </article>
+      <article class="proj">
+        <div class="thumb" style="background:linear-gradient(135deg,#1f2a44,#6b3a5e)"><span class="kind">Unreal Engine 5</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></div>
+        <div class="proj-body"><h3>FPS Zombie</h3><p class="r" data-id="Pengembang gameplay & sistem utama">Main gameplay & systems developer</p>
+          <p data-id="Membangun sebagian besar mekanik: kontrol FPS, AI musuh, UI, dan sistem quest, dengan Nanite dan level streaming.">Built most of the mechanics: FPS controls, enemy AI, UI and a quest system, using Nanite and level streaming.</p>
+          <div class="chips"><span class="chip">UE 5.1</span><span class="chip">Blueprints</span><span class="chip">AI</span></div></div>
+      </article>
+      <article class="proj">
+        <div class="thumb" style="background:linear-gradient(135deg,#2fd3c9,#9b6bff)"><span class="kind" data-id="Karakter 3D">3D character</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></div>
+        <div class="proj-body"><h3>Undead</h3><p class="r" data-id="Modeler">Modeler</p>
+          <p data-id="Karakter gadis petani dan platformnya: low poly dengan tekstur berkualitas tinggi.">A farmer-girl character and platform: low poly count with high-quality textures.</p>
+          <div class="chips"><span class="chip">ZBrush</span><span class="chip">Blender</span><span class="chip">Substance</span></div></div>
+      </article>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <!-- EDUCATION -->
+  <section class="card">
+    <h2 data-id="Pendidikan">Education</h2>
+    <div class="edu-top">
+      <div class="logo" style="background:linear-gradient(135deg,#4f8cff,#9b6bff)">APU</div>
+      <div class="s-text"><b data-id="B.Sc (Hons) Computer Games Development">B.Sc (Hons) Computer Games Development</b><span>Asia Pacific University (APU / APIIT) · 2021 – 2024</span></div>
+    </div>
+    <div class="awards">
+      <div class="award"><span class="em">🎓</span><div><b data-id="Valedictorian">Valedictorian</b><span data-id="Menyampaikan pidato wisuda · IPK 3.83">Gave the graduation address · GPA 3.83</span></div></div>
+      <div class="award"><span class="em">🏅</span><div><b data-id="Vice Chancellor's List 2023/2024">Vice Chancellor's List 2023/2024</b><span data-id="Prestasi akademik unggul">Excellent academic achievement</span></div></div>
+      <div class="award"><span class="em">🧊</span><div><b>Complete Blender Creator</b><span data-id="Udemy · Modeling 3D · 2023">Udemy · 3D modeling · 2023</span></div></div>
+      <div class="award"><span class="em">🕹️</span><div><b data-id="Game Developers Club">Game Developers Club</b><span data-id="Anggota, APU">Member, APU</span></div></div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="card" id="contact">
+    <h2 data-id="Kontak">Contact</h2>
+    <div class="links">
+      <a class="link" href="mailto:imam@kaigangames.com" id="emailLink">
+        <div class="ico" style="background:linear-gradient(135deg,#4f8cff,#9b6bff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div>
+        <div><span data-id="Email">Email</span><small>imam@kaigangames.com</small><small data-id="Tap untuk menyalin & buka aplikasi email">Tap to copy & open your mail app</small></div><span class="go">↗</span>
+      </a>
+      <a class="link" href="https://www.linkedin.com/in/imam-mujahid-642b3624b" target="_blank" rel="noopener">
+        <div class="ico" style="background:#0a66c2"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.5 8.5h-3V20h3zM5 3.5A1.75 1.75 0 1 0 5 7a1.75 1.75 0 0 0 0-3.5zM20.5 13.3c0-3-1.6-4.9-4.2-4.9-1.5 0-2.4.8-2.8 1.5V8.5h-3V20h3v-6c0-1.5.7-2.6 2-2.6s1.9 1 1.9 2.6v6h3.1z"/></svg></div>
+        <div>LinkedIn<small>in/imam-mujahid</small></div><span class="go">↗</span>
+      </a>
+      <a class="link" href="https://imjhd.itch.io/" target="_blank" rel="noopener">
+        <div class="ico" style="background:#fa5c5c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/><path d="M7 10.5v3M5.5 12h3"/></svg></div>
+        <div>itch.io<small>imjhd.itch.io</small></div><span class="go">↗</span>
+      </a>
+      <a class="link" href="https://github.com/imjhd" target="_blank" rel="noopener">
+        <div class="ico" style="background:#24292f"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg></div>
+        <div>GitHub<small>github.com/imjhd</small></div><span class="go">↗</span>
+      </a>
+    </div>
+  </section>
+
+  <footer><span data-id="Dibuat dari HP, di">Built from a phone, on</span> <a href="./">Testing Ground</a></footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+
+  /* theme */
+  const themeBtn = document.getElementById("themeBtn");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  function setTheme(t){
+    root.dataset.theme = t;
+    themeBtn.textContent = t === "dark" ? "☀" : "☾";
+    meta.content = t === "dark" ? "#0a0c13" : "#f6f7fb";
+    store.set("pf-theme", t);
+  }
+  const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+  setTheme(store.get("pf-theme") || (prefersDark ? "dark" : "light"));
+  themeBtn.onclick = () => setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+
+  /* language */
+  const langBtn = document.getElementById("langBtn");
+  const nodes = document.querySelectorAll("[data-id]");
+  nodes.forEach(n => n.dataset.en = n.textContent);
+  function setLang(l){
+    nodes.forEach(n => n.textContent = l === "id" ? n.dataset.id : n.dataset.en);
+    root.lang = l;
+    langBtn.textContent = l === "id" ? "EN" : "ID";
+    store.set("pf-lang", l);
+  }
+  setLang(store.get("pf-lang") || "en");
+  langBtn.onclick = () => setLang(root.lang === "id" ? "en" : "id");
+
+  /* tabs */
+  const tabs = document.querySelectorAll(".tab");
+  tabs.forEach(t => t.onclick = () => {
+    tabs.forEach(x => x.setAttribute("aria-selected", x === t));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === t.dataset.tab));
+    t.scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
+  });
+
+  /* carousel */
+  const track = document.getElementById("track");
+  const cards = [...track.children];
+  const dots = document.getElementById("dots");
+  const prev = document.getElementById("prev"), next = document.getElementById("next");
+  cards.forEach((c,i) => {
+    const d = document.createElement("button");
+    d.className = "dot"; d.setAttribute("aria-label", "Project " + (i+1));
+    d.onclick = () => go(i);
+    dots.appendChild(d);
+  });
+  let idx = 0;
+  function go(i){
+    i = Math.max(0, Math.min(cards.length - 1, i));
+    track.scrollTo({left: i * (cards[1].offsetLeft - cards[0].offsetLeft), behavior:"smooth"});
+  }
+  function update(){
+    const step = cards[1].offsetLeft - cards[0].offsetLeft;
+    idx = Math.round(track.scrollLeft / step);
+    [...dots.children].forEach((d,i) => d.classList.toggle("on", i === idx));
+    prev.disabled = idx <= 0;
+    next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+  }
+  prev.onclick = () => go(idx - 1);
+  next.onclick = () => go(idx + 1);
+  track.addEventListener("scroll", () => requestAnimationFrame(update), {passive:true});
+  update();
+
+  /* copy email */
+  const toast = document.getElementById("toast");
+  function showToast(msg){ toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1800); }
+  document.getElementById("emailLink").addEventListener("click", () => {
+    const ok = root.lang === "id" ? "Email disalin" : "Email copied";
+    try { navigator.clipboard.writeText("imam@kaigangames.com").then(() => showToast(ok), () => {}); } catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
