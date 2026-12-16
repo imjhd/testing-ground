@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Big Clock</title>
+<link rel="manifest" href="clock.webmanifest">
+<meta name="theme-color" content="#0c0c0d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
@@ -123,6 +127,8 @@
   function setTheme(t) {
     root.setAttribute("data-theme", t);
     $("toggle").textContent = t === "dark" ? "☀" : "☾";
+    document.querySelector('meta[name="theme-color"]')
+      .setAttribute("content", t === "dark" ? "#0c0c0d" : "#f4f1ea");
     try { localStorage.setItem("bigclock-theme", t); } catch (e) {}
   }
   let saved = null;
@@ -133,6 +139,11 @@
   $("toggle").addEventListener("click", () => {
     setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
+
+  // Offline support + installability
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 </script>
 </body>
 </html>
