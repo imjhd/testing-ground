@@ -29,8 +29,15 @@
   .chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:6px}
   .chip.on{background:var(--accent);color:#111;border-color:var(--accent)}
   .chip.add{color:var(--accent);border-style:dashed}
-  .sheet-bar{display:none;align-items:center;justify-content:space-between;margin-top:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+  .sheet-bar{display:none;flex-direction:column;margin-top:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
   .sheet-bar.show{display:flex}
+  .sb-line{display:flex;align-items:center;justify-content:space-between}
+  .sb-btns{display:flex;gap:8px;margin-top:12px}
+  .sb-btns .btn{flex:1}
+  .imp{margin-top:12px;padding:14px;background:var(--card);border:1px solid var(--accent);border-radius:14px;font-size:.88rem}
+  .imp b{color:var(--accent)}
+  .imp label{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted)}
+  .imp input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   .sheet-bar span{font-size:.88rem;font-weight:700}
   .sheet-bar small{display:block;font-weight:500;color:var(--muted);font-size:.75rem}
   .switch{width:52px;height:30px;border-radius:999px;background:#2a2b31;position:relative;transition:background .2s;flex:none}
@@ -78,9 +85,17 @@
   <div class="chips" id="sheets"></div>
 
   <div class="sheet-bar owner-only" id="sheetBar">
-    <div><span>🔒 Private</span><small id="privHint">Only you can see this sheet</small></div>
-    <button class="switch" id="privSwitch" aria-label="Make sheet private"></button>
+    <div class="sb-line">
+      <div><span>🔒 Private</span><small id="privHint">Only you can see this sheet</small></div>
+      <button class="switch" id="privSwitch" aria-label="Make sheet private"></button>
+    </div>
+    <div class="sb-btns">
+      <button class="btn" id="importBtn">⬆ Import CSV</button>
+      <button class="btn" id="exportBtn">⬇ Export CSV</button>
+    </div>
+    <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
   </div>
+  <div id="importBox" class="owner-only"></div>
 
   <div class="label" id="rowsLabel">Rows</div>
   <div id="rows"><p class="hint">Pick a sheet.</p></div>
@@ -90,7 +105,7 @@
 <script type="module">
 import { db, auth, OWNER_EMAIL } from "./firebase-config.js";
 import { collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, getDocs, writeBatch,
-         serverTimestamp, arrayUnion, arrayRemove, query, limit }
+         serverTimestamp, arrayUnion, arrayRemove, query, limit, Timestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -122,6 +137,7 @@ function parseVal(s){
   if (/^[\[{]/.test(t)) { try { return JSON.parse(t); } catch(e){} }
   return s;
 }
+const short = s => s.length > 60 ? s.slice(0, 57) + "…" : s;
 function showVal(v){
   if (v && typeof v.toDate === "function") return v.toDate().toLocaleString();
   if (typeof v === "object" && v !== null) return JSON.stringify(v);
@@ -212,6 +228,7 @@ function closeSheet(){
 
 function openSheet(s){
   current = s; renderSheets();
+  $("importBox").innerHTML = "";
   $("rowsLabel").textContent = "Rows in " + s.name;
   if (unsubRows) unsubRows();
   $("rows").innerHTML = '<p class="hint">Loading…</p>';
@@ -264,7 +281,7 @@ function rowEl(id, data, isOpen, pending){
   const el = document.createElement("div");
   el.className = "row" + (isOpen ? " open" : ""); el.dataset.id = id || "";
   const fields = Object.entries(data).filter(([k]) => !k.startsWith("_"));
-  const sum = fields.slice(0, 4).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(showVal(v))}`).join(" · ") || "<b>(empty row)</b>";
+  const sum = fields.slice(0, 4).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(short(showVal(v)))}`).join(" · ") || "<b>(empty row)</b>";
   el.innerHTML = `
     <button class="row-head"><div class="sum">${sum}${pending ? '<br><span class="pend">⏳ Not on the server yet</span>' : ""}</div><span class="chev">⌄</span></button>
     <div class="editor">
@@ -320,6 +337,168 @@ $("addRow").onclick = () => {
   const el = rowEl(null, {}, true);
   box.prepend(el);
   el.querySelector("input").focus();
+};
+
+/* ---------- Import / export (owner only) ---------- */
+const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+// Reads "18-Oct-2024", "18-Nov2024", "17 Dec 2026, 17:11" and "2026-12-17"
+function parseDate(str){
+  const t = String(str).trim();
+  let m = t.match(/^(\d{1,2})[\s-]+([A-Za-z]{3})[A-Za-z]*[\s-]*(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?$/);
+  if (m && MON[m[2].toLowerCase()] != null)
+    return new Date(+m[3], MON[m[2].toLowerCase()], +m[1], +(m[4] || 0), +(m[5] || 0));
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+  return null;
+}
+const pad = n => String(n).padStart(2, "0");
+const dayId = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const stamp = d => `${dayId(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/, "");
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(f); rows.push(row); row = []; f = "";
+    } else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ""));
+}
+
+function cellVal(s){
+  const t = s.trim();
+  if (t === "") return undefined;
+  const d = parseDate(t);
+  if (d) return Timestamp.fromDate(d);
+  if (/^-?\d*\.?\d+%$/.test(t)) return Number(t.slice(0, -1));
+  return parseVal(t);
+}
+const num = s => (s === undefined || String(s).trim() === "") ? undefined : Number(s);
+
+// Hevy export: one CSV line per set -> one row per workout, sets nested inside
+function hevyToDocs(objs){
+  const map = new Map();
+  for (const r of objs) {
+    const key = r.start_time + "|" + r.title;
+    let w = map.get(key);
+    if (!w) {
+      const st = parseDate(r.start_time), en = parseDate(r.end_time);
+      w = { id: st ? stamp(st).replace(/[ :]/g, "_") : null, data: {
+        title: r.title, start: st ? Timestamp.fromDate(st) : r.start_time,
+        end: en ? Timestamp.fromDate(en) : r.end_time,
+        duration_min: st && en ? Math.round((en - st) / 60000) : undefined,
+        description: r.description || undefined, exercises: [] } };
+      map.set(key, w);
+    }
+    const ex = w.data.exercises;
+    let last = ex[ex.length - 1];
+    if (!last || last.name !== r.exercise_title || r.set_index === "0") {
+      last = { name: r.exercise_title, sets: [] };
+      if (r.exercise_notes) last.notes = r.exercise_notes;
+      if (r.superset_id !== "" && r.superset_id != null) last.superset = Number(r.superset_id);
+      ex.push(last);
+    }
+    const set = { kg: num(r.weight_kg), reps: num(r.reps), km: num(r.distance_km), sec: num(r.duration_seconds) };
+    if (r.set_type && r.set_type !== "normal") set.type = r.set_type;
+    Object.keys(set).forEach(k => set[k] === undefined && delete set[k]);
+    last.sets.push(set);
+  }
+  return [...map.values()].map(w => {
+    let vol = 0, sets = 0;
+    w.data.exercises.forEach(e => e.sets.forEach(s => { sets++; if (s.kg && s.reps) vol += s.kg * s.reps; }));
+    w.data.volume_kg = Math.round(vol); w.data.total_sets = sets;
+    Object.keys(w.data).forEach(k => w.data[k] === undefined && delete w.data[k]);
+    return w;
+  });
+}
+
+function csvToDocs(text){
+  const rows = parseCSV(text);
+  const head = rows.shift().map(h => h.trim());
+  const objs = rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+  if (["start_time", "exercise_title", "set_index"].every(h => head.includes(h)))
+    return { kind: "Hevy export", docs: hevyToDocs(objs), extra: `${objs.length} sets grouped into workouts` };
+  // Plain table: one row per line. A date column becomes the row id, so re-importing updates instead of duplicating.
+  const dateCol = head.find(h => objs.length && objs.every(o => !o[h].trim() || parseDate(o[h])));
+  const docs = objs.map(o => {
+    const data = {};
+    head.forEach(h => { if (h && !h.startsWith("_")) { const v = cellVal(o[h]); if (v !== undefined) data[h] = v; } });
+    const d = dateCol && parseDate(o[dateCol]);
+    return { id: d ? dayId(d) : null, data };
+  });
+  return { kind: "Table", docs, extra: `columns: ${head.filter(Boolean).join(", ")}` };
+}
+
+let pending = null;
+$("importBtn").onclick = () => { $("fileIn").value = ""; $("fileIn").click(); };
+$("fileIn").onchange = async e => {
+  const file = e.target.files[0]; if (!file || !current) return;
+  try { pending = csvToDocs(await file.text()); }
+  catch(err) { status("Couldn't read that file: " + err.message, "err"); return; }
+  const box = $("importBox");
+  box.innerHTML = `<div class="imp">
+    Found <b>${pending.docs.length} rows</b> (${esc(pending.kind)}) in <b>${esc(file.name)}</b><br>
+    <span class="muted" style="color:var(--muted)">${esc(short(pending.extra))}</span>
+    <label><input type="checkbox" id="impReplace"> Delete this sheet's current rows first</label>
+    <div class="btns"><button class="btn primary" id="impGo">Import into ${esc(current.name)}</button><button class="btn" id="impCancel">Cancel</button></div>
+  </div>`;
+  $("impCancel").onclick = () => { box.innerHTML = ""; pending = null; };
+  $("impGo").onclick = async () => {
+    const go = $("impGo"); go.disabled = true;
+    try {
+      const target = collection(db, collId(current));
+      if ($("impReplace").checked) {
+        const old = (await getDocs(target)).docs;
+        for (let i = 0; i < old.length; i += 400) {
+          const b = writeBatch(db); old.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit();
+        }
+      }
+      for (let i = 0; i < pending.docs.length; i += 400) {
+        const b = writeBatch(db);
+        pending.docs.slice(i, i + 400).forEach(d => {
+          const ref = d.id ? doc(target, d.id) : doc(target);
+          b.set(ref, { ...d.data, _created: serverTimestamp() });
+        });
+        go.textContent = `Importing… ${Math.min(i + 400, pending.docs.length)}/${pending.docs.length}`;
+        await b.commit();
+      }
+      box.innerHTML = `<div class="imp">✅ Imported <b>${pending.docs.length} rows</b>.</div>`;
+      pending = null;
+      setTimeout(() => box.innerHTML = "", 4000);
+    } catch(err) { go.disabled = false; status("Import failed: " + err.message, "err"); }
+  };
+};
+
+$("exportBtn").onclick = async () => {
+  if (!current) return;
+  try {
+    const snap = await getDocs(collection(db, collId(current)));
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const keys = ["id"];
+    docs.forEach(d => Object.keys(d).forEach(k => { if (!keys.includes(k) && k !== "_created") keys.push(k); }));
+    const cell = v => {
+      if (v === undefined || v === null) return "";
+      if (typeof v.toDate === "function") v = stamp(v.toDate());
+      else if (typeof v === "object") v = JSON.stringify(v);
+      v = String(v);
+      return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    const csv = [keys.map(cell).join(","), ...docs.map(d => keys.map(k => cell(d[k])).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `${current.name}-${dayId(new Date())}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch(err) { status("Export failed: " + err.message, "err"); }
 };
 </script>
 </body>
