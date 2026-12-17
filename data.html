@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data · Testing Ground</title>
+<meta name="theme-color" content="#0c0c0d">
+<style>
+  :root{--bg:#0c0c0d;--card:#16171b;--fg:#f5f5f0;--muted:#8a8a85;--line:#2a2a2e;--accent:#ffd400;--danger:#ff5a4f;--ok:#3ddc84}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 90px;max-width:620px;margin:0 auto;-webkit-tap-highlight-color:transparent}
+  button,.chip,h1,.hint{user-select:none;-webkit-user-select:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600}
+  h1{font-family:Impact,"Arial Narrow Bold","Roboto Condensed",sans-serif;font-weight:900;text-transform:uppercase;font-size:2.6rem;line-height:1;margin-top:10px}
+  h1 span{color:var(--accent)}
+  .status{font-size:.8rem;color:var(--muted);margin:6px 0 16px;display:flex;align-items:center;gap:6px}
+  .status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .status.ok i{background:var(--ok)} .status.err i{background:var(--danger)} .status.err{color:var(--danger)}
+  .label{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+  .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.85rem;display:flex;align-items:center}
+  .chip.on{background:var(--accent);color:#111;border-color:var(--accent)}
+  .chip.add{color:var(--accent);border-style:dashed}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:10px;overflow:hidden}
+  .row-head{display:flex;align-items:center;gap:10px;padding:14px;width:100%;text-align:left}
+  .row-head .sum{flex:1;min-width:0;font-size:.9rem;line-height:1.45}
+  .row-head .sum b{color:var(--muted);font-weight:600}
+  .row-head .chev{color:var(--muted);transition:transform .2s}
+  .row.open .chev{transform:rotate(180deg)}
+  .editor{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}
+  .row.open .editor{display:block}
+  .field{display:grid;grid-template-columns:38% 1fr 36px;gap:6px;margin-top:8px}
+  input{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:#0f1013;color:var(--fg);padding:0 10px;font:inherit;font-size:.9rem}
+  input:focus{outline:2px solid var(--accent);border-color:transparent}
+  .x{height:40px;border-radius:10px;background:#1f2025;color:var(--muted);font-size:1.1rem}
+  .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{height:40px;padding:0 16px;border-radius:999px;font-weight:700;font-size:.85rem;background:#1f2025}
+  .btn.primary{background:var(--accent);color:#111}
+  .btn.danger{color:var(--danger);margin-left:auto}
+  .btn:active,.chip:active,.x:active{transform:scale(.95)}
+  .meta{font-size:.72rem;color:var(--muted);margin-top:10px;word-break:break-all}
+  .empty,.hint{color:var(--muted);font-size:.88rem;text-align:center;padding:30px 10px}
+  .fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:54px;padding:0 22px;border-radius:999px;background:var(--accent);color:#111;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .fab:disabled{opacity:.3}
+</style>
+</head>
+<body>
+  <a href="./">← Testing Ground</a>
+  <h1>Data<span>.</span></h1>
+  <div class="status" id="status"><i></i><span>Connecting…</span></div>
+
+  <div class="label">Sheets (collections)</div>
+  <div class="chips" id="sheets"></div>
+
+  <div class="label" id="rowsLabel">Rows</div>
+  <div id="rows"><p class="hint">Pick a sheet, or tap “+ New sheet”.</p></div>
+
+  <button class="fab" id="addRow" disabled>+ Row</button>
+
+<script type="module">
+import { db } from "./firebase-config.js";
+import { collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, serverTimestamp, arrayUnion, query, limit }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const metaRef = doc(db, "_meta", "collections");
+let current = null, unsubRows = null, sheetNames = [];
+
+function status(text, kind){
+  $("status").className = "status " + (kind || "");
+  $("status").querySelector("span").textContent = text;
+}
+
+/* Values: numbers, true/false and JSON stay typed; everything else is text */
+function parseVal(s){
+  const t = s.trim();
+  if (t === "") return "";
+  if (t === "true" || t === "false") return t === "true";
+  if (!isNaN(t) && /^-?\d*\.?\d+$/.test(t)) return Number(t);
+  if (/^[\[{]/.test(t)) { try { return JSON.parse(t); } catch(e){} }
+  return s;
+}
+function showVal(v){
+  if (v && typeof v.toDate === "function") return v.toDate().toLocaleString();
+  if (typeof v === "object" && v !== null) return JSON.stringify(v);
+  return String(v);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Sheet list lives in _meta/collections so every device sees it */
+onSnapshot(metaRef, snap => {
+  status("Connected · live", "ok");
+  sheetNames = (snap.exists() && snap.data().names) || [];
+  renderSheets();
+}, err => status(err.code === "permission-denied"
+  ? "Blocked by database rules (test mode may have expired)" : "Error: " + err.message, "err"));
+
+function renderSheets(){
+  const box = $("sheets"); box.innerHTML = "";
+  [...sheetNames].sort().forEach(n => {
+    const b = document.createElement("button");
+    b.className = "chip" + (n === current ? " on" : ""); b.textContent = n;
+    b.onclick = () => openSheet(n); box.appendChild(b);
+  });
+  const add = document.createElement("button");
+  add.className = "chip add"; add.textContent = "+ New sheet";
+  add.onclick = newSheet; box.appendChild(add);
+}
+
+async function newSheet(){
+  let name = prompt("Sheet name (letters, numbers, - or _):", "gym-database-1");
+  if (!name) return;
+  name = name.trim().replace(/[^\w-]/g, "-");
+  if (!name || name.startsWith("_")) return;
+  await setDoc(metaRef, { names: arrayUnion(name) }, { merge: true });
+  openSheet(name);
+}
+
+function openSheet(name){
+  current = name; renderSheets();
+  $("addRow").disabled = false;
+  $("rowsLabel").textContent = "Rows in " + name;
+  if (unsubRows) unsubRows();
+  $("rows").innerHTML = '<p class="hint">Loading…</p>';
+  unsubRows = onSnapshot(query(collection(db, name), limit(300)), snap => {
+    const docs = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+    docs.sort((a, b) => (b.data._created?.seconds || 0) - (a.data._created?.seconds || 0));
+    renderRows(docs);
+  }, err => status("Error: " + err.message, "err"));
+}
+
+function renderRows(docs){
+  const box = $("rows");
+  const open = new Set([...box.querySelectorAll(".row.open")].map(r => r.dataset.id));
+  box.innerHTML = docs.length ? "" : '<p class="empty">No rows yet. Tap “+ Row”.</p>';
+  docs.forEach(d => box.appendChild(rowEl(d.id, d.data, open.has(d.id))));
+}
+
+function rowEl(id, data, isOpen){
+  const el = document.createElement("div");
+  el.className = "row" + (isOpen ? " open" : ""); el.dataset.id = id || "";
+  const fields = Object.entries(data).filter(([k]) => !k.startsWith("_"));
+  const sum = fields.slice(0, 4).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(showVal(v))}`).join(" · ") || "<b>(empty row)</b>";
+  el.innerHTML = `
+    <button class="row-head"><div class="sum">${sum}</div><span class="chev">⌄</span></button>
+    <div class="editor">
+      <div class="fields"></div>
+      <div class="btns">
+        <button class="btn add-f">+ Field</button>
+        <button class="btn primary save">Save</button>
+        ${id ? '<button class="btn danger del">Delete</button>' : ""}
+      </div>
+      ${id ? `<div class="meta">id: ${esc(id)}${data._created ? " · added " + esc(showVal(data._created)) : ""}</div>` : ""}
+    </div>`;
+  const fbox = el.querySelector(".fields");
+  const addField = (k = "", v = "") => {
+    const f = document.createElement("div"); f.className = "field";
+    f.innerHTML = `<input placeholder="field" value="${esc(k)}"><input placeholder="value" value="${esc(v)}"><button class="x" aria-label="Remove field">×</button>`;
+    f.querySelector(".x").onclick = () => f.remove();
+    fbox.appendChild(f);
+  };
+  fields.forEach(([k, v]) => addField(k, showVal(v)));
+  if (!fields.length) { addField(); addField(); }
+  el.querySelector(".row-head").onclick = () => el.classList.toggle("open");
+  el.querySelector(".add-f").onclick = () => addField();
+  el.querySelector(".save").onclick = async () => {
+    const out = {};
+    fbox.querySelectorAll(".field").forEach(f => {
+      const [k, v] = f.querySelectorAll("input");
+      const key = k.value.trim();
+      if (key && !key.startsWith("_")) out[key] = parseVal(v.value);
+    });
+    try {
+      if (id) await setDoc(doc(db, current, id), { ...out, _created: data._created || serverTimestamp() });
+      else { await addDoc(collection(db, current), { ...out, _created: serverTimestamp() }); el.remove(); }
+    } catch(e) { status("Save failed: " + e.message, "err"); }
+  };
+  const del = el.querySelector(".del");
+  if (del) del.onclick = async () => {
+    if (confirm("Delete this row?")) {
+      try { await deleteDoc(doc(db, current, id)); } catch(e) { status("Delete failed: " + e.message, "err"); }
+    }
+  };
+  return el;
+}
+
+$("addRow").onclick = () => {
+  if (!current) return;
+  const box = $("rows");
+  box.querySelector(".empty")?.remove();
+  const el = rowEl(null, {}, true);
+  box.prepend(el);
+  el.querySelector("input").focus();
+};
+</script>
+</body>
+</html>
