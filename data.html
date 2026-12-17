@@ -43,6 +43,7 @@
   .btn:active,.chip:active,.x:active{transform:scale(.95)}
   .meta{font-size:.72rem;color:var(--muted);margin-top:10px;word-break:break-all}
   .empty,.hint{color:var(--muted);font-size:.88rem;text-align:center;padding:30px 10px}
+  .pend{font-size:.75rem;color:var(--accent);font-weight:700}
   .fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:54px;padding:0 22px;border-radius:999px;background:var(--accent);color:#111;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .fab:disabled{opacity:.3}
 </style>
@@ -91,8 +92,9 @@ function showVal(v){
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* Sheet list lives in _meta/collections so every device sees it */
-onSnapshot(metaRef, snap => {
-  status("Connected · live", "ok");
+onSnapshot(metaRef, { includeMetadataChanges: true }, snap => {
+  if (snap.metadata.fromCache) status("Waiting for the server… (showing data saved on this phone)");
+  else status("Connected to server · live", "ok");
   sheetNames = (snap.exists() && snap.data().names) || [];
   renderSheets();
 }, err => status(err.code === "permission-denied"
@@ -125,8 +127,8 @@ function openSheet(name){
   $("rowsLabel").textContent = "Rows in " + name;
   if (unsubRows) unsubRows();
   $("rows").innerHTML = '<p class="hint">Loading…</p>';
-  unsubRows = onSnapshot(query(collection(db, name), limit(300)), snap => {
-    const docs = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+  unsubRows = onSnapshot(query(collection(db, name), limit(300)), { includeMetadataChanges: true }, snap => {
+    const docs = snap.docs.map(d => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites }));
     docs.sort((a, b) => (b.data._created?.seconds || 0) - (a.data._created?.seconds || 0));
     renderRows(docs);
   }, err => status("Error: " + err.message, "err"));
@@ -136,16 +138,16 @@ function renderRows(docs){
   const box = $("rows");
   const open = new Set([...box.querySelectorAll(".row.open")].map(r => r.dataset.id));
   box.innerHTML = docs.length ? "" : '<p class="empty">No rows yet. Tap “+ Row”.</p>';
-  docs.forEach(d => box.appendChild(rowEl(d.id, d.data, open.has(d.id))));
+  docs.forEach(d => box.appendChild(rowEl(d.id, d.data, open.has(d.id), d.pending)));
 }
 
-function rowEl(id, data, isOpen){
+function rowEl(id, data, isOpen, pending){
   const el = document.createElement("div");
   el.className = "row" + (isOpen ? " open" : ""); el.dataset.id = id || "";
   const fields = Object.entries(data).filter(([k]) => !k.startsWith("_"));
   const sum = fields.slice(0, 4).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(showVal(v))}`).join(" · ") || "<b>(empty row)</b>";
   el.innerHTML = `
-    <button class="row-head"><div class="sum">${sum}</div><span class="chev">⌄</span></button>
+    <button class="row-head"><div class="sum">${sum}${pending ? '<br><span class="pend">⏳ Not on the server yet</span>' : ""}</div><span class="chev">⌄</span></button>
     <div class="editor">
       <div class="fields"></div>
       <div class="btns">
