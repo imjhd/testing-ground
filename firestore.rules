@@ -8,6 +8,11 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // The gym dashboard can always read these, even when they're marked private.
+    function gymSheets() {
+      return ["gym-workout-logs", "private-gym-workout-logs", "body-measurements", "private-body-measurements"];
+    }
+
     // List of public sheet names: anyone can read, only the owner can change it.
     match /_meta/collections {
       allow read: if true;
@@ -22,7 +27,7 @@ service cloud.firestore {
     // Every sheet: guests can read unless its name starts with "private-".
     // Only the owner can write.
     match /{sheet}/{row} {
-      allow read: if sheet != "_meta" && (!sheet.matches("private-.*") || isOwner());
+      allow read: if sheet != "_meta" && (!sheet.matches("private-.*") || isOwner() || sheet in gymSheets());
       allow write: if sheet != "_meta" && isOwner();
     }
   }

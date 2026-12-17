@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym · Testing Ground</title>
+<meta name="theme-color" content="#07080c">
+<style>
+  :root{--bg:#07080c;--card:#11131a;--card2:#171a23;--fg:#f2f3f7;--muted:#8b90a0;--line:#232733;--blue:#4f8cff;--gold:#ffc83d;--danger:#ff5a4f;--ok:#3ddc84}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 40px;max-width:620px;margin:0 auto;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  button:active{transform:scale(.96)}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .top a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600}
+  .auth{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.78rem}
+  h1{font-family:Impact,"Arial Narrow Bold","Roboto Condensed",sans-serif;font-weight:900;text-transform:uppercase;font-size:2.4rem;line-height:1;margin:10px 0 12px}
+  h1 span{color:var(--gold)}
+  .alert{display:none;margin-bottom:10px;padding:12px 14px;border-radius:14px;background:rgba(255,90,79,.1);border:1px solid rgba(255,90,79,.4);color:#ffb3ad;font-size:.85rem}
+  .alert.show{display:block}
+  .alert b{color:var(--danger)}
+
+  .hero{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+  .model{position:relative;background:radial-gradient(ellipse at 50% 45%,#141a2c 0,#0b0d14 70%);border:1px solid var(--line);border-radius:20px;height:380px;overflow:hidden}
+  .model canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+  .model .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.68rem;color:var(--muted);pointer-events:none}
+  .stats{display:flex;flex-direction:column;gap:10px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;justify-content:center}
+  .stat small{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .stat b{font-size:1.6rem;font-weight:800;line-height:1.15;margin-top:2px}
+  .stat b i{font-style:normal;font-size:.85rem;color:var(--muted);font-weight:600;margin-left:3px}
+  .stat span{font-size:.72rem;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .mchip{font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.35);color:var(--gold)}
+  .mchip em{font-style:normal;opacity:.7;font-weight:600}
+  .mchip.none{background:var(--card);border-color:var(--line);color:var(--muted)}
+
+  .tabs{display:flex;gap:6px;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+  .tab{flex:1;height:40px;border-radius:999px;font-weight:800;font-size:.88rem;color:var(--muted)}
+  .tab.on{background:var(--fg);color:var(--bg)}
+  .add{display:none;width:100%;height:48px;margin-top:10px;border-radius:14px;border:1px dashed var(--gold);color:var(--gold);font-weight:800}
+  .owner .add{display:block}
+
+  .list{margin-top:10px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:8px;overflow:hidden}
+  .item-head{display:flex;align-items:center;gap:12px;padding:13px 14px;width:100%;text-align:left}
+  .item-head .t{flex:1;min-width:0}
+  .item-head .t b{display:block;font-size:.95rem}
+  .item-head .t span{font-size:.78rem;color:var(--muted)}
+  .item-head .v{text-align:right;font-weight:800;font-size:.95rem}
+  .item-head .v span{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
+  .chev{color:var(--muted);transition:transform .2s}
+  .item.open .chev{transform:rotate(180deg)}
+  .item-body{display:none;padding:0 14px 14px;border-top:1px solid var(--line);font-size:.85rem}
+  .item.open .item-body{display:block}
+  .ex{padding-top:10px}
+  .ex b{display:block;font-size:.88rem}
+  .ex .sets{color:var(--muted);font-size:.8rem;margin-top:2px}
+  .ex .note,.desc{color:var(--gold);font-size:.8rem;font-style:italic;margin-top:2px}
+  .desc{padding-top:10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+  .grid div{background:var(--card2);border-radius:10px;padding:8px 10px}
+  .grid small{display:block;font-size:.7rem;color:var(--muted)}
+  .grid b{font-size:.95rem}
+  .latest{background:linear-gradient(135deg,rgba(79,140,255,.16),rgba(255,200,61,.08));border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+  .latest h3{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .latest .grid div{background:rgba(0,0,0,.25)}
+  .up{color:#ff8a7a}.down{color:var(--ok)}
+  .delta{font-size:.72rem;font-weight:700;margin-left:4px}
+  .more{width:100%;height:44px;margin-top:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:700;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:24px 10px;font-size:.88rem}
+
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30}
+  .sheet-bg.show{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;background:#12141b;border-radius:22px 22px 0 0;border-top:1px solid var(--line);
+    padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(105%);transition:transform .28s ease;z-index:31;max-height:88vh;overflow:auto}
+  .sheet.show{transform:none}
+  .sheet h2{font-size:1.15rem;font-weight:800;margin-bottom:12px}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .form label{font-size:.72rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .form label.full{grid-column:1/-1}
+  input,textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:#0b0c11;color:var(--fg);font:inherit;font-size:.95rem;padding:10px 12px;user-select:text;-webkit-user-select:text}
+  textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+  .preview{font-size:.8rem;color:var(--muted);margin-top:10px;min-height:1.2em}
+  .preview.ok{color:var(--ok)} .preview.bad{color:var(--danger)}
+  .sheet .btns{display:flex;gap:8px;margin-top:14px}
+  .sheet .btns button{flex:1;height:48px;border-radius:14px;font-weight:800;background:var(--card2)}
+  .sheet .btns .primary{background:var(--gold);color:#111}
+  .sheet .btns button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+  <div class="top">
+    <a href="./">← Testing Ground</a>
+    <button class="auth" id="authBtn">Sign in</button>
+  </div>
+  <h1>Gym<span>.</span></h1>
+
+  <div class="alert" id="alertWorkouts"></div>
+  <div class="alert" id="alertBody"></div>
+
+  <section class="hero">
+    <div class="model" id="model"><div class="hint">Drag to rotate</div></div>
+    <div class="stats">
+      <div class="stat"><small>This week</small><b id="stKg">–</b><span>lifted</span></div>
+      <div class="stat"><small>Time</small><b id="stHrs">–</b><span id="stHrsSub">in the gym this week</span></div>
+      <div class="stat"><small>Rest</small><b id="stRest">–</b><span id="stRestSub">since last workout</span></div>
+    </div>
+  </section>
+  <div class="legend" id="legend"></div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="workouts">Workouts</button>
+    <button class="tab" data-tab="body">Body stats</button>
+  </div>
+  <button class="add" id="addBtn">+ Add workout</button>
+  <div class="list" id="list"><p class="empty">Loading…</p></div>
+
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet"></div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { db, auth, OWNER_EMAIL } from "./firebase-config.js";
+import { collection, doc, onSnapshot, setDoc, serverTimestamp, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HOUR = 3600e3, DAY = 24 * HOUR;
+
+/* =========================================================
+   Muscles: Hevy's groups, typical recovery time, exercise map
+   ========================================================= */
+const RECOVERY_H = {
+  chest:72, shoulders:48, biceps:48, triceps:48, forearms:36, abdominals:24,
+  lats:72, upper_back:72, traps:48, lower_back:72, neck:48,
+  glutes:72, quadriceps:72, hamstrings:72, calves:48, adductors:48, abductors:48
+};
+const LABEL = { upper_back:"upper back", lower_back:"lower back" };
+const mName = m => LABEL[m] || m;
+
+// exercise: [primary, [secondary...]]  (cardio / warm-up / full body = no muscle)
+const EX = {
+  "Ab Wheel":["abdominals",["lats"]], "Behind the Back Curl (Cable)":["biceps",["forearms"]],
+  "Bench Press (Dumbbell)":["chest",["triceps","shoulders"]], "Bicep Curl (Cable)":["biceps",["forearms"]],
+  "Butterfly (Pec Deck)":["chest",[]], "Cable Core Pallof Press":["abdominals",[]], "Cable Crunch":["abdominals",[]],
+  "Chest Dip":["chest",["triceps","shoulders"]], "Chest Fly (Machine)":["chest",["shoulders"]],
+  "Chin Up":["lats",["biceps","upper_back"]], "Cross Body Hammer Curl":["biceps",["forearms"]],
+  "Crunch (Machine)":["abdominals",[]], "Crunch (Weighted)":["abdominals",[]], "Dead Hang":["forearms",["lats"]],
+  "Deadlift (Barbell)":["lower_back",["glutes","hamstrings","traps","forearms"]], "Dumbbell Row":["upper_back",["lats","biceps"]],
+  "Face Pull":["shoulders",["upper_back","traps"]], "Farmers Walk":["forearms",["traps","abdominals"]],
+  "Hammer Curl (Cable)":["biceps",["forearms"]], "Hammer Curl (Dumbbell)":["biceps",["forearms"]],
+  "Hip Adduction (Machine)":["adductors",[]], "Hip Abduction (Machine)":["abductors",[]],
+  "Incline Bench Press (Dumbbell)":["chest",["shoulders","triceps"]], "Incline Bench Press (Smith Machine)":["chest",["shoulders","triceps"]],
+  "Incline Chest Press (Machine)":["chest",["shoulders","triceps"]], "Iso-Lateral Chest Press (Machine)":["chest",["triceps","shoulders"]],
+  "Iso-Lateral Row (Machine)":["upper_back",["lats","biceps"]], "Knee Raise Parallel Bars":["abdominals",[]],
+  "Lat Pulldown (Cable)":["lats",["biceps","upper_back"]], "Lat Pulldown - Close Grip (Cable)":["lats",["biceps","upper_back"]],
+  "Lateral Raise (Dumbbell)":["shoulders",["traps"]], "Leg Extension (Machine)":["quadriceps",[]],
+  "Leg Press (Machine)":["quadriceps",["glutes","hamstrings"]], "Low Cable Fly Crossovers":["chest",["shoulders"]],
+  "Lying Leg Raise":["abdominals",[]], "Overhead Triceps Extension (Cable)":["triceps",[]], "Preacher Curl (Barbell)":["biceps",[]],
+  "Pull Up":["lats",["biceps","upper_back"]], "Pull Up (Assisted)":["lats",["biceps","upper_back"]],
+  "Rear Delt Reverse Fly (Machine)":["shoulders",["upper_back"]], "Reverse Fly Single Arm (Cable)":["shoulders",["upper_back"]],
+  "Reverse Grip Lat Pulldown (Cable)":["lats",["biceps","upper_back"]], "Seated Cable Row - Bar Wide Grip":["upper_back",["lats","biceps"]],
+  "Seated Cable Row - V Grip (Cable)":["upper_back",["lats","biceps"]], "Seated Calf Raise":["calves",[]],
+  "Seated Lateral Raise (Dumbbell)":["shoulders",[]], "Seated Leg Curl (Machine)":["hamstrings",[]],
+  "Seated Shoulder Press (Machine)":["shoulders",["triceps"]], "Shoulder Press (Dumbbell)":["shoulders",["triceps"]],
+  "Shoulder Press (Machine Plates)":["shoulders",["triceps"]], "Single Arm Cable Row":["upper_back",["lats","biceps"]],
+  "Single Arm Lat Pulldown":["lats",["biceps","upper_back"]], "Single Arm Lateral Raise (Cable)":["shoulders",[]],
+  "Single Arm Triceps Pushdown (Cable)":["triceps",[]], "Sled Push":["quadriceps",["glutes","calves"]],
+  "Squat (Barbell)":["quadriceps",["glutes","hamstrings","lower_back"]], "Squat (Machine)":["quadriceps",["glutes","hamstrings"]],
+  "Standing Calf Raise (Machine)":["calves",[]], "Standing Calf Raise (Smith)":["calves",[]], "Torso Rotation":["abdominals",[]],
+  "Triceps Dip":["triceps",["chest","shoulders"]], "Triceps Dip (Assisted)":["triceps",["chest","shoulders"]],
+  "Triceps Pushdown":["triceps",[]], "Triceps Rope Pushdown":["triceps",[]], "Walking Lunge (Sandbag)":["quadriceps",["glutes","hamstrings"]]
+};
+// New exercises not in the list above: guess from the name
+const GUESS = [
+  [/tricep|skull ?crusher|pushdown/i,"triceps"], [/curl/i,"biceps"], [/leg curl|hamstring|rdl|romanian/i,"hamstrings"],
+  [/calf/i,"calves"], [/crunch|ab |plank|leg raise|sit ?up/i,"abdominals"], [/pulldown|pull ?up|chin ?up/i,"lats"],
+  [/row/i,"upper_back"], [/shrug/i,"traps"], [/lateral raise|shoulder|overhead press|delt|face pull/i,"shoulders"],
+  [/bench|chest|fly|push ?up|pec/i,"chest"], [/squat|leg press|lunge|leg extension|step ?up/i,"quadriceps"],
+  [/deadlift|back extension|hyperextension/i,"lower_back"], [/hip thrust|glute|bridge/i,"glutes"],
+  [/adduct/i,"adductors"], [/abduct/i,"abductors"], [/wrist|forearm|grip/i,"forearms"]
+];
+function musclesOf(name){
+  if (EX[name]) return EX[name];
+  if (/warm|treadmill|walk|run|bike|cycl|row(ing)? machine|erg|box|burpee|jump|cardio|slam|wall ball|sled pull/i.test(name)) return [null, []];
+  for (const [re, m] of GUESS) if (re.test(name)) return [m, []];
+  return [null, []];
+}
+
+/* =========================================================
+   3D body: one fresnel shell per muscle group
+   ========================================================= */
+const BLUE = new THREE.Color("#4f8cff"), GOLD = new THREE.Color("#ffc83d"), BASE = new THREE.Color("#33425f");
+const vert = `varying vec3 vN; varying vec3 vV;
+  void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0);
+  vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const frag = `uniform vec3 uColor; uniform float uFill; varying vec3 vN; varying vec3 vV;
+  void main(){ float f = pow(1.0 - clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.2);
+  vec3 c = uColor * (f * 1.25 + uFill * 0.6 + 0.035); gl_FragColor = vec4(c, 1.0); }`;
+const makeMat = color => new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: color.clone() }, uFill: { value: 0 } },
+  vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+
+const mats = {}; Object.keys(RECOVERY_H).forEach(m => mats[m] = makeMat(BLUE));
+const baseMat = makeMat(BASE);
+const SPHERE = new THREE.SphereGeometry(1, 28, 18);
+const body = new THREE.Group();
+
+// part(muscle or null, [x,y,z], [sx,sy,sz], rotZ, mirror)
+function part(m, p, s, rz = 0, mirror = true){
+  const sides = mirror && p[0] !== 0 ? [1, -1] : [1];
+  for (const k of sides) {
+    const mesh = new THREE.Mesh(SPHERE, m ? mats[m] : baseMat);
+    mesh.position.set(p[0] * k, p[1], p[2]); mesh.scale.set(...s); mesh.rotation.z = rz * k;
+    body.add(mesh);
+  }
+}
+// head, neck, core
+part(null, [0, 1.63, 0], [.1, .12, .11]);
+part("neck", [0, 1.49, 0], [.05, .06, .05]);
+part(null, [0, 1.2, 0], [.16, .25, .1]);                 // torso base
+part(null, [0, .93, 0], [.15, .09, .1]);                 // pelvis
+// front torso
+part("chest", [.08, 1.32, .065], [.095, .07, .045], -.15);
+part("abdominals", [0, 1.11, .075], [.08, .14, .04]);
+// back torso
+part("traps", [.06, 1.43, -.035], [.075, .045, .045], .35);
+part("upper_back", [0, 1.29, -.075], [.13, .08, .04]);
+part("lats", [.1, 1.16, -.055], [.06, .13, .045], .12);
+part("lower_back", [0, 1.02, -.07], [.08, .07, .035]);
+part("glutes", [.07, .89, -.065], [.075, .08, .06]);
+// arms
+part("shoulders", [.2, 1.37, 0], [.07, .075, .075]);
+part("biceps", [.218, 1.22, .03], [.043, .1, .038], .08);
+part("triceps", [.218, 1.22, -.03], [.045, .11, .04], .08);
+part("forearms", [.242, .95, .005], [.04, .13, .04], .06);
+part(null, [.255, .77, .01], [.035, .05, .025]);          // hands
+// legs
+part("abductors", [.145, .87, 0], [.035, .07, .05]);
+part("quadriceps", [.095, .69, .03], [.068, .17, .058], -.04);
+part("hamstrings", [.095, .69, -.035], [.062, .16, .052], -.04);
+part("adductors", [.045, .73, 0], [.033, .12, .045]);
+part(null, [.1, .28, .022], [.04, .2, .04]);              // shins
+part("calves", [.1, .33, -.03], [.05, .12, .05]);
+part(null, [.1, .04, .04], [.045, .035, .1]);             // feet
+
+const scene = new THREE.Scene(); scene.add(body);
+const cam = new THREE.PerspectiveCamera(28, 1, .1, 20);
+cam.position.set(0, .95, 4.1); cam.lookAt(0, .88, 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const box = $("model"); box.prepend(renderer.domElement);
+function resize(){ const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(box); resize();
+
+// horizontal drag rotation with a little momentum, slow spin when idle
+let rotY = 0, vel = 0, dragging = false, lastX = 0, idleAt = 0;
+const cv = renderer.domElement;
+cv.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; vel = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; vel = dx * .012; rotY += vel; });
+const end = () => { dragging = false; idleAt = performance.now(); };
+cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+(function loop(t){
+  if (!dragging) { vel *= .93; rotY += vel; if (t - idleAt > 2500 && Math.abs(vel) < .001) rotY += .004; }
+  body.rotation.y = rotY; renderer.render(scene, cam); requestAnimationFrame(loop);
+})(0);
+
+/* =========================================================
+   Data: sheets stay readable even when marked private
+   ========================================================= */
+const SHEETS = { workouts: "gym-workout-logs", body: "body-measurements" };
+const BODY_FIELDS = [
+  ["weight (kg)","Weight","kg"], ["fat%","Body fat","%"], ["fat (kg)","Fat","kg"], ["muscle (kg)","Muscle","kg"],
+  ["TBW (kg)","Body water","kg"], ["BMR (kJ)","BMR","kJ"], ["Waist (cm)","Waist","cm"]
+];
+const state = {
+  workouts: { pub: null, priv: null, err: {} },
+  body: { pub: null, priv: null, err: {} }
+};
+const toDate = v => v && typeof v.toDate === "function" ? v.toDate() : (v ? new Date(v) : null);
+
+function listen(key){
+  const s = state[key];
+  for (const side of ["pub", "priv"]) {
+    const name = (side === "priv" ? "private-" : "") + SHEETS[key];
+    onSnapshot(collection(db, name), snap => {
+      s[side] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      s.err[side] = null; refresh();
+    }, err => { s.err[side] = err.code; s[side] = s[side] || []; refresh(); });
+  }
+}
+const rows = key => [...(state[key].pub || []), ...(state[key].priv || [])];
+const loaded = key => state[key].pub !== null && state[key].priv !== null;
+const writeColl = key => {
+  const s = state[key];
+  if (s.priv && s.priv.length) return "private-" + SHEETS[key];
+  if (s.pub && s.pub.length) return SHEETS[key];
+  return null;
+};
+
+function alerts(){
+  for (const [key, el] of [["workouts", $("alertWorkouts")], ["body", $("alertBody")]]) {
+    const s = state[key]; let msg = "";
+    const err = s.err.pub || s.err.priv;
+    if (err && !rows(key).length) msg = err === "permission-denied"
+      ? `<b>Can't read “${SHEETS[key]}”.</b> It may be private and the database rules don't allow this page to read it yet. Paste the latest rules into Firebase.`
+      : `<b>Error loading “${SHEETS[key]}”:</b> ${esc(err)}`;
+    else if (loaded(key) && !rows(key).length) msg = `<b>Sheet “${SHEETS[key]}” not found.</b> Create it on the Data page (or import a CSV into it).`;
+    el.innerHTML = msg; el.classList.toggle("show", !!msg);
+  }
+}
+
+/* ---------- workouts ---------- */
+const workouts = () => rows("workouts").filter(w => Array.isArray(w.exercises))
+  .map(w => ({ ...w, _start: toDate(w.start) })).filter(w => w._start && !isNaN(w._start))
+  .sort((a, b) => b._start - a._start);
+const volumeOf = w => w.volume_kg ?? Math.round(w.exercises.reduce((t, e) => t + e.sets.reduce((u, s) => u + (s.kg && s.reps ? s.kg * s.reps : 0), 0), 0));
+
+function weekStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+
+function updateStats(ws){
+  const from = weekStart(), week = ws.filter(w => w._start >= from);
+  const kg = week.reduce((t, w) => t + volumeOf(w), 0);
+  $("stKg").innerHTML = kg >= 10000 ? `${(kg / 1000).toFixed(1)}<i>t</i>` : `${kg.toLocaleString()}<i>kg</i>`;
+  const mins = week.reduce((t, w) => t + (w.duration_min || 0), 0);
+  const missing = week.filter(w => !w.duration_min).length;
+  $("stHrs").innerHTML = `${(mins / 60).toFixed(1)}<i>h</i>`;
+  $("stHrsSub").textContent = `${week.length} workout${week.length === 1 ? "" : "s"} this week` + (missing ? ` (${missing} without time)` : "");
+  if (!ws.length) { $("stRest").textContent = "–"; return; }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const last = new Date(ws[0]._start); last.setHours(0, 0, 0, 0);
+  const days = Math.round((today - last) / DAY);
+  $("stRest").innerHTML = days === 0 ? "0<i>days</i>" : `${days}<i>day${days === 1 ? "" : "s"}</i>`;
+  $("stRestSub").textContent = days === 0 ? "trained today 💪" : "since last workout";
+}
+
+function updateMuscles(ws){
+  const now = Date.now(), info = {};
+  for (const w of ws) {
+    const age = now - w._start;
+    if (age > 7 * DAY) break;
+    for (const e of w.exercises) {
+      const [p, sec] = musclesOf(e.name);
+      const hits = p ? [[p, 1], ...sec.map(m => [m, .5])] : [];
+      for (const [m, weight] of hits) {
+        if (!RECOVERY_H[m]) continue;
+        const fill = weight * Math.max(0, 1 - age / (RECOVERY_H[m] * HOUR));
+        const cur = info[m] || (info[m] = { fill: 0, age });
+        cur.fill = Math.max(cur.fill, fill); cur.age = Math.min(cur.age, age);
+      }
+    }
+  }
+  for (const m in mats) {
+    const i = info[m];
+    mats[m].uniforms.uColor.value.copy(i ? GOLD : BLUE);
+    mats[m].uniforms.uFill.value = i ? i.fill : 0;
+  }
+  const trained = Object.entries(info).sort((a, b) => a[1].age - b[1].age);
+  $("legend").innerHTML = trained.length
+    ? trained.map(([m, i]) => `<span class="mchip">${mName(m)} <em>${i.fill > .02 ? Math.round(i.fill * 100) + "% recovering" : Math.floor(i.age / DAY) + "d ago"}</em></span>`).join("")
+    : '<span class="mchip none">No muscles trained in the last 7 days</span>';
+}
+
+/* ---------- lists ---------- */
+let tab = "workouts", shown = 15;
+const fmtDay = d => d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+const fmtNum = n => (typeof n === "number" ? +n.toFixed(1) : n);
+
+function setLine(s){
+  const parts = [];
+  if (s.kg != null) parts.push(s.kg + "kg");
+  if (s.reps != null) parts.push((s.kg != null ? "× " : "") + s.reps + (s.kg != null ? "" : " reps"));
+  if (s.km != null) parts.push(s.km + "km");
+  if (s.sec != null) parts.push(s.sec >= 60 ? Math.round(s.sec / 60) + "min" : s.sec + "s");
+  return parts.join(" ") + (s.type ? ` (${s.type})` : "");
+}
+
+function renderWorkouts(ws){
+  if (!ws.length) return '<p class="empty">No workouts yet.</p>';
+  return ws.slice(0, shown).map(w => `
+    <div class="item">
+      <button class="item-head"><div class="t"><b>${esc(w.title || "Workout")}</b>
+        <span>${fmtDay(w._start)} · ${w._start.toTimeString().slice(0, 5)}${w.duration_min ? " · " + w.duration_min + " min" : ""}</span></div>
+        <div class="v">${volumeOf(w).toLocaleString()} kg<span>${w.total_sets ?? w.exercises.reduce((t, e) => t + e.sets.length, 0)} sets</span></div>
+        <span class="chev">⌄</span></button>
+      <div class="item-body">
+        ${w.description ? `<p class="desc">“${esc(w.description)}”</p>` : ""}
+        ${w.exercises.map(e => `<div class="ex"><b>${esc(e.name)}</b>
+          ${e.notes ? `<div class="note">“${esc(e.notes)}”</div>` : ""}
+          <div class="sets">${e.sets.map(setLine).map(esc).join(" · ")}</div></div>`).join("")}
+      </div>
+    </div>`).join("") + (ws.length > shown ? `<button class="more" id="more">Show more (${ws.length - shown} left)</button>` : "");
+}
+
+function renderBody(){
+  const list = rows("body").map(r => ({ ...r, _d: toDate(r.Date) })).filter(r => r._d && !isNaN(r._d)).sort((a, b) => b._d - a._d);
+  if (!list.length) return '<p class="empty">No measurements yet.</p>';
+  const [a, b] = list;
+  const delta = (k, unit) => {
+    if (!b || a[k] == null || b[k] == null) return "";
+    const d = +(a[k] - b[k]).toFixed(1); if (!d) return `<span class="delta">±0</span>`;
+    return `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>`;
+  };
+  const latest = `<div class="latest"><h3>Latest · ${fmtDay(a._d)}</h3><div class="grid">
+    ${BODY_FIELDS.filter(([k]) => a[k] != null).map(([k, l, u]) => `<div><small>${l}</small><b>${fmtNum(a[k])}${u === "%" ? "%" : " " + u}</b>${delta(k)}</div>`).join("")}
+    </div></div>`;
+  return latest + list.slice(0, shown).map(r => `
+    <div class="item">
+      <button class="item-head"><div class="t"><b>${fmtDay(r._d)}</b><span>${r["fat%"] != null ? r["fat%"] + "% fat" : ""}${r["muscle (kg)"] != null ? " · " + r["muscle (kg)"] + " kg muscle" : ""}</span></div>
+        <div class="v">${r["weight (kg)"] != null ? r["weight (kg)"] + " kg" : "–"}</div><span class="chev">⌄</span></button>
+      <div class="item-body"><div class="grid">
+        ${BODY_FIELDS.filter(([k]) => r[k] != null).map(([k, l, u]) => `<div><small>${l}</small><b>${fmtNum(r[k])}${u === "%" ? "%" : " " + u}</b></div>`).join("")}
+      </div></div>
+    </div>`).join("") + (list.length > shown ? `<button class="more" id="more">Show more (${list.length - shown} left)</button>` : "");
+}
+
+function refresh(){
+  alerts();
+  const ws = workouts();
+  updateStats(ws); updateMuscles(ws);
+  const el = $("list");
+  const open = new Set([...el.querySelectorAll(".item.open")].map(x => [...el.querySelectorAll(".item")].indexOf(x)));
+  if (!loaded(tab)) { el.innerHTML = '<p class="empty">Loading…</p>'; return; }
+  el.innerHTML = tab === "workouts" ? renderWorkouts(ws) : renderBody();
+  el.querySelectorAll(".item").forEach((it, i) => {
+    if (open.has(i)) it.classList.add("open");
+    it.querySelector(".item-head").onclick = () => it.classList.toggle("open");
+  });
+  const more = $("more"); if (more) more.onclick = () => { shown += 15; refresh(); };
+  $("addBtn").textContent = tab === "workouts" ? "+ Add workout" : "+ Add measurement";
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  tab = t.dataset.tab; shown = 15; refresh();
+});
+setInterval(() => updateMuscles(workouts()), 60e3);   // colours keep fading while the page is open
+
+/* =========================================================
+   Sign-in + adding entries (owner only)
+   ========================================================= */
+let isOwner = false;
+$("authBtn").onclick = async () => {
+  if (auth.currentUser) return signOut(auth);
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(e) {}
+};
+onAuthStateChanged(auth, u => {
+  isOwner = !!u && u.email === OWNER_EMAIL;
+  document.body.classList.toggle("owner", isOwner);
+  $("authBtn").textContent = u ? "Sign out" : "Sign in";
+});
+
+const sheet = $("sheet"), bg = $("sheetBg");
+const closeSheet = () => { sheet.classList.remove("show"); bg.classList.remove("show"); };
+bg.onclick = closeSheet;
+function openSheet(html){ sheet.innerHTML = html; sheet.classList.add("show"); bg.classList.add("show"); }
+
+const pad = n => String(n).padStart(2, "0");
+const dayId = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+
+// Hevy share text -> same shape as the CSV import
+const DATE_RE = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s*(?:at|,)?\s*(\d{1,2}):(\d{2})\s*(AM|PM)?)?/i;
+function parseHevyText(text){
+  const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map(b => b.split("\n").map(l => l.trim()).filter(Boolean)).filter(b => b.length);
+  if (!blocks.length) throw new Error("Paste a workout first");
+  const head = blocks.shift();
+  const title = head[0];
+  const dm = head.slice(1).join(" ").match(DATE_RE);
+  if (!dm || MON[dm[1].toLowerCase()] == null) throw new Error("Couldn't find the date line");
+  let hh = +(dm[4] || 0); if (dm[6]) { if (/pm/i.test(dm[6]) && hh < 12) hh += 12; if (/am/i.test(dm[6]) && hh === 12) hh = 0; }
+  const start = new Date(+dm[3], MON[dm[1].toLowerCase()], +dm[2], hh, +(dm[5] || 0));
+  const desc = head.slice(1).filter(l => !DATE_RE.test(l));
+  const exercises = [];
+  const isSet = l => /^(set\s*\d+|w|d|f|warm\s*-?up|drop(\s*set)?)\b[^:]*:/i.test(l);
+  for (const b of blocks) {
+    if (!b.some(isSet)) {
+      if (b.every(l => /^@|^https?:/i.test(l))) continue;
+      desc.push(...b.filter(l => !/^@|^https?:/i.test(l)));
+      continue;
+    }
+    const ex = { name: b[0], sets: [] };
+    for (const l of b.slice(1)) {
+      if (/^["“].*["”]$/.test(l)) { ex.notes = l.replace(/^["“]|["”]$/g, ""); continue; }
+      if (!isSet(l)) continue;
+      const p = l.slice(l.indexOf(":") + 1), s = {};
+      let m;
+      if ((m = p.match(/([\d.]+)\s*kg/i))) s.kg = +m[1];
+      else if ((m = p.match(/([\d.]+)\s*lbs?/i))) s.kg = Math.round(+m[1] * 0.4536 * 10) / 10;
+      if ((m = p.match(/[x×]\s*(\d+)/i)) || (m = p.match(/(\d+)\s*reps?/i))) s.reps = +m[1];
+      if ((m = p.match(/([\d.]+)\s*km/i))) s.km = +m[1];
+      const h = p.match(/(\d+)\s*h(?![a-z])/i), mi = p.match(/(\d+)\s*min/i), se = p.match(/(\d+)\s*s(?![a-z])/i);
+      if (h || mi || se) s.sec = (h ? +h[1] * 3600 : 0) + (mi ? +mi[1] * 60 : 0) + (se ? +se[1] : 0);
+      if (/drop/i.test(l)) s.type = "dropset"; else if (/^w\b|warm/i.test(l)) s.type = "warmup";
+      ex.sets.push(s);
+    }
+    exercises.push(ex);
+  }
+  if (!exercises.length) throw new Error("No exercises found");
+  let vol = 0, sets = 0;
+  exercises.forEach(e => e.sets.forEach(s => { sets++; if (s.kg && s.reps) vol += s.kg * s.reps; }));
+  const out = { title, start, exercises, volume_kg: Math.round(vol), total_sets: sets };
+  if (desc.length) out.description = desc.join(" ");
+  return out;
+}
+
+$("addBtn").onclick = () => {
+  if (!isOwner) return;
+  const target = writeColl(tab);
+  if (!target) { alert(`Sheet “${SHEETS[tab]}” not found. Create it on the Data page first.`); return; }
+  tab === "workouts" ? workoutForm(target) : bodyForm(target);
+};
+
+function workoutForm(target){
+  openSheet(`<h2>Add workout</h2>
+    <div class="form"><label class="full">Paste the workout text from Hevy<textarea id="wText" placeholder="Pull & Cardio&#10;Tuesday, Dec 15, 2026 at 17:22&#10;&#10;Iso-Lateral Row (Machine)&#10;Set 1: 60 kg x 12&#10;…"></textarea></label>
+    <label class="full">Duration in minutes (optional, Hevy's text doesn't include it)<input id="wDur" type="number" inputmode="numeric" placeholder="e.g. 65"></label></div>
+    <div class="preview" id="wPrev"></div>
+    <div class="btns"><button id="cancel">Cancel</button><button class="primary" id="save" disabled>Save</button></div>`);
+  let parsed = null;
+  const check = () => {
+    try {
+      parsed = parseHevyText($("wText").value);
+      const sets = parsed.exercises.reduce((t, e) => t + e.sets.length, 0);
+      $("wPrev").className = "preview ok";
+      $("wPrev").textContent = `✓ ${parsed.title} · ${fmtDay(parsed.start)} ${parsed.start.toTimeString().slice(0, 5)} · ${parsed.exercises.length} exercises · ${sets} sets · ${parsed.volume_kg.toLocaleString()} kg`;
+      $("save").disabled = false;
+    } catch(e) {
+      parsed = null; $("save").disabled = true;
+      $("wPrev").className = "preview" + ($("wText").value.trim() ? " bad" : "");
+      $("wPrev").textContent = $("wText").value.trim() ? "✗ " + e.message : "";
+    }
+  };
+  $("wText").oninput = check;
+  $("cancel").onclick = closeSheet;
+  $("save").onclick = async () => {
+    if (!parsed) return;
+    $("save").disabled = true; $("save").textContent = "Saving…";
+    const s = parsed.start;
+    const id = `${dayId(s)}_${pad(s.getHours())}_${pad(s.getMinutes())}`;
+    const data = { ...parsed, start: Timestamp.fromDate(s), _created: serverTimestamp() };
+    const dur = parseInt($("wDur").value, 10);
+    if (dur > 0) { data.duration_min = dur; data.end = Timestamp.fromDate(new Date(s.getTime() + dur * 60e3)); }
+    try { await setDoc(doc(db, target, id), data, { merge: true }); closeSheet(); }
+    catch(e) { $("wPrev").className = "preview bad"; $("wPrev").textContent = "✗ " + e.message; $("save").disabled = false; $("save").textContent = "Save"; }
+  };
+}
+
+function bodyForm(target){
+  openSheet(`<h2>Add measurement</h2>
+    <div class="form">
+      <label class="full">Date<input id="bDate" type="date" value="${dayId(new Date())}"></label>
+      ${BODY_FIELDS.map(([k, l, u], i) => `<label>${l} (${u})<input data-k="${esc(k)}" type="number" step="any" inputmode="decimal"></label>`).join("")}
+    </div>
+    <div class="preview" id="bPrev">Leave anything you didn't measure empty.</div>
+    <div class="btns"><button id="cancel">Cancel</button><button class="primary" id="save">Save</button></div>`);
+  $("cancel").onclick = closeSheet;
+  $("save").onclick = async () => {
+    const [y, m, d] = $("bDate").value.split("-").map(Number);
+    if (!y) return;
+    const data = { Date: Timestamp.fromDate(new Date(y, m - 1, d)), _created: serverTimestamp() };
+    let any = false;
+    sheet.querySelectorAll("input[data-k]").forEach(i => { if (i.value !== "") { data[i.dataset.k] = Number(i.value); any = true; } });
+    if (!any) { $("bPrev").className = "preview bad"; $("bPrev").textContent = "✗ Fill in at least one number"; return; }
+    $("save").disabled = true; $("save").textContent = "Saving…";
+    try { await setDoc(doc(db, target, `${y}-${pad(m)}-${pad(d)}`), data, { merge: true }); closeSheet(); }
+    catch(e) { $("bPrev").className = "preview bad"; $("bPrev").textContent = "✗ " + e.message; $("save").disabled = false; $("save").textContent = "Save"; }
+  };
+}
+
+listen("workouts"); listen("body");
+</script>
+</body>
+</html>
