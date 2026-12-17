@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gym · Testing Ground</title>
+<title>Character Sheet · Imam</title>
 <meta name="theme-color" content="#07080c">
+<meta property="og:title" content="Character Sheet · Imam">
+<meta property="og:description" content="My gym journey as an RPG character sheet: muscle map, weekly stats and body stats.">
 <style>
   :root{--bg:#07080c;--card:#11131a;--card2:#171a23;--fg:#f2f3f7;--muted:#8b90a0;--line:#232733;--blue:#4f8cff;--gold:#ffc83d;--danger:#ff5a4f;--ok:#3ddc84}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -18,6 +20,14 @@
   .auth{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.78rem}
   h1{font-family:Impact,"Arial Narrow Bold","Roboto Condensed",sans-serif;font-weight:900;text-transform:uppercase;font-size:2.4rem;line-height:1;margin:10px 0 12px}
   h1 span{color:var(--gold)}
+  h1{font-size:2.1rem;margin-bottom:6px}
+  .player{display:flex;justify-content:space-between;font-size:.8rem;color:var(--fg);font-weight:600}
+  .player b{color:var(--muted);font-weight:800;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;margin:0 4px 0 0}
+  .player b:not(:first-child){margin-left:10px}
+  #lvl{font-family:Impact,"Arial Narrow Bold",sans-serif;color:var(--gold);font-size:1.1rem;letter-spacing:.04em}
+  .xp{height:6px;border-radius:999px;background:var(--card2);margin-top:6px;overflow:hidden}
+  .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--gold));border-radius:999px;transition:width .6s}
+  .xp-sub{font-size:.68rem;color:var(--muted);margin:4px 0 12px;text-align:right}
   .alert{display:none;margin-bottom:10px;padding:12px 14px;border-radius:14px;background:rgba(255,90,79,.1);border:1px solid rgba(255,90,79,.4);color:#ffb3ad;font-size:.85rem}
   .alert.show{display:block}
   .alert b{color:var(--danger)}
@@ -27,9 +37,9 @@
   .model canvas{width:100%;height:100%;display:block;touch-action:pan-y}
   .model .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.68rem;color:var(--muted);pointer-events:none}
   .stats{display:flex;flex-direction:column;gap:10px}
-  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;justify-content:center}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
   .stat small{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .stat b{font-size:1.6rem;font-weight:800;line-height:1.15;margin-top:2px}
+  .stat b{font-size:1.35rem;font-weight:800;line-height:1.15;margin-top:2px}
   .stat b i{font-style:normal;font-size:.85rem;color:var(--muted);font-weight:600;margin-left:3px}
   .stat span{font-size:.72rem;color:var(--muted)}
   .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -72,6 +82,22 @@
   .more{width:100%;height:44px;margin-top:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:700;color:var(--muted)}
   .empty{color:var(--muted);text-align:center;padding:24px 10px;font-size:.88rem}
 
+  .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+  .drawer-bg.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(86vw,360px);background:#0f1118;border-left:1px solid var(--line);z-index:41;
+    transform:translateX(102%);transition:transform .28s ease;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px 24px;overflow:auto;display:flex;flex-direction:column}
+  .drawer.show{transform:none}
+  .drawer h2{font-size:1.3rem;font-weight:800;margin-bottom:6px}
+  .drawer .close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:36px;height:36px;border-radius:50%;background:var(--card2);color:var(--muted)}
+  .how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+  .how b{font-size:.9rem}
+  .how p{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.45}
+  .by{font-size:.78rem;color:var(--muted);margin-top:14px}
+  .by a{color:var(--fg);font-weight:700}
+  .auth-box{margin-top:auto;padding-top:20px}
+  .auth-box p{font-size:.78rem;color:var(--muted);margin-bottom:8px}
+  .signin{width:100%;height:48px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:.9rem}
+  .signin span{font-weight:600;color:var(--muted);font-size:.78rem}
   .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30}
   .sheet-bg.show{display:block}
   .sheet{position:fixed;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;background:#12141b;border-radius:22px 22px 0 0;border-top:1px solid var(--line);
@@ -95,9 +121,12 @@
 <body>
   <div class="top">
     <a href="./">← Testing Ground</a>
-    <button class="auth" id="authBtn">Sign in</button>
+    <button class="auth" id="infoBtn">ⓘ About</button>
   </div>
-  <h1>Gym<span>.</span></h1>
+  <h1>Character Sheet<span>.</span></h1>
+  <div class="player"><div><b>Player</b> Imam <b>Class</b> Game Dev</div><div id="lvl">LV –</div></div>
+  <div class="xp"><i id="xpBar"></i></div>
+  <div class="xp-sub" id="xpSub"></div>
 
   <div class="alert" id="alertWorkouts"></div>
   <div class="alert" id="alertBody"></div>
@@ -105,8 +134,9 @@
   <section class="hero">
     <div class="model" id="model"><div class="hint">Drag to rotate</div></div>
     <div class="stats">
-      <div class="stat"><small>This week</small><b id="stKg">–</b><span>lifted</span></div>
+      <div class="stat"><small>Volume</small><b id="stKg">–</b><span>lifted this week</span></div>
       <div class="stat"><small>Time</small><b id="stHrs">–</b><span id="stHrsSub">in the gym this week</span></div>
+      <div class="stat"><small>Distance</small><b id="stKm">–</b><span>run this week</span></div>
       <div class="stat"><small>Rest</small><b id="stRest">–</b><span id="stRestSub">since last workout</span></div>
     </div>
   </section>
@@ -118,6 +148,21 @@
   </div>
   <button class="add" id="addBtn">+ Add workout</button>
   <div class="list" id="list"><p class="empty">Loading…</p></div>
+
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer">
+    <button class="close" id="drawerClose" aria-label="Close">✕</button>
+    <h2>How this works</h2>
+    <div class="how"><b>🏋️ Workouts</b><p>I log every session in the Hevy app at the gym (often from my watch). Afterwards I paste Hevy's share text here, or import Hevy's full export.</p></div>
+    <div class="how"><b>📊 Body stats</b><p>Measured on the InBody body composition analyzer at my gym: weight, body fat, muscle mass, body water and BMR.</p></div>
+    <div class="how"><b>🧍 Muscle map</b><p>Each exercise is linked to the muscle groups Hevy uses. Gold means trained in the last 7 days. It starts solid and fades to an outline as the muscle recovers (24–72 hours, depending on the muscle).</p></div>
+    <div class="how"><b>⭐ Level</b><p>One level for every 10 workouts.</p></div>
+    <p class="by">Part of my <a href="./">Testing Ground</a>, built from my phone.</p>
+    <div class="auth-box">
+      <p id="whoAmI">Only Imam can add entries. Everyone else can look around.</p>
+      <button class="signin" id="authBtn">Sign in <span>(only for Imam)</span></button>
+    </div>
+  </aside>
 
   <div class="sheet-bg" id="sheetBg"></div>
   <div class="sheet" id="sheet"></div>
@@ -213,48 +258,72 @@ const mats = {}; Object.keys(RECOVERY_H).forEach(m => mats[m] = makeMat(BLUE));
 const baseMat = makeMat(BASE);
 const SPHERE = new THREE.SphereGeometry(1, 28, 18);
 const body = new THREE.Group();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0);
+const sides = x => x === 0 ? [1] : [1, -1];
 
-// part(muscle or null, [x,y,z], [sx,sy,sz], rotZ, mirror)
-function part(m, p, s, rz = 0, mirror = true){
-  const sides = mirror && p[0] !== 0 ? [1, -1] : [1];
-  for (const k of sides) {
-    const mesh = new THREE.Mesh(SPHERE, m ? mats[m] : baseMat);
-    mesh.position.set(p[0] * k, p[1], p[2]); mesh.scale.set(...s); mesh.rotation.z = rz * k;
-    body.add(mesh);
+// smooth base body (faint), muscles sit on top as glowing shells
+function lathe(profile, depth, y0 = 0){
+  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y - y0)), 40);
+  const m = new THREE.Mesh(g, baseMat); m.position.y = y0; m.scale.z = depth; body.add(m);
+}
+function seg(a, b, r1, r2, joint = true){               // tapered limb from a to b, mirrored
+  for (const k of sides(a[0])) {
+    const A = V(a[0] * k, a[1], a[2]), B = V(b[0] * k, b[1], b[2]);
+    const dir = B.clone().sub(A), len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, 24, 1, true), baseMat);
+    m.position.copy(A).addScaledVector(dir, .5);
+    m.quaternion.setFromUnitVectors(UP, dir.normalize());
+    body.add(m);
+    if (joint) { const j = new THREE.Mesh(SPHERE, baseMat); j.position.copy(B); j.scale.setScalar(r2); body.add(j); }
   }
 }
-// head, neck, core
-part(null, [0, 1.63, 0], [.1, .12, .11]);
-part("neck", [0, 1.49, 0], [.05, .06, .05]);
-part(null, [0, 1.2, 0], [.16, .25, .1]);                 // torso base
-part(null, [0, .93, 0], [.15, .09, .1]);                 // pelvis
-// front torso
-part("chest", [.08, 1.32, .065], [.095, .07, .045], -.15);
-part("abdominals", [0, 1.11, .075], [.08, .14, .04]);
-// back torso
-part("traps", [.06, 1.43, -.035], [.075, .045, .045], .35);
-part("upper_back", [0, 1.29, -.075], [.13, .08, .04]);
-part("lats", [.1, 1.16, -.055], [.06, .13, .045], .12);
-part("lower_back", [0, 1.02, -.07], [.08, .07, .035]);
-part("glutes", [.07, .89, -.065], [.075, .08, .06]);
-// arms
-part("shoulders", [.2, 1.37, 0], [.07, .075, .075]);
-part("biceps", [.218, 1.22, .03], [.043, .1, .038], .08);
-part("triceps", [.218, 1.22, -.03], [.045, .11, .04], .08);
-part("forearms", [.242, .95, .005], [.04, .13, .04], .06);
-part(null, [.255, .77, .01], [.035, .05, .025]);          // hands
-// legs
-part("abductors", [.145, .87, 0], [.035, .07, .05]);
-part("quadriceps", [.095, .69, .03], [.068, .17, .058], -.04);
-part("hamstrings", [.095, .69, -.035], [.062, .16, .052], -.04);
-part("adductors", [.045, .73, 0], [.033, .12, .045]);
-part(null, [.1, .28, .022], [.04, .2, .04]);              // shins
-part("calves", [.1, .33, -.03], [.05, .12, .05]);
-part(null, [.1, .04, .04], [.045, .035, .1]);             // feet
+// ellipsoid; m = muscle group or null; rz tilts it (mirrored)
+function blob(m, p, s, rz = 0, rx = 0){
+  for (const k of sides(p[0])) {
+    const mesh = new THREE.Mesh(SPHERE, m ? mats[m] : baseMat);
+    mesh.position.set(p[0] * k, p[1], p[2]); mesh.scale.set(...s);
+    mesh.rotation.set(rx, 0, rz * k); body.add(mesh);
+  }
+}
+
+// --- base silhouette: broad shoulders, narrow waist (male V-taper) ---
+blob(null, [0, 1.635, .005], [.083, .105, .095]);                  // skull
+blob(null, [0, 1.57, .03], [.068, .05, .07]);                      // jaw
+blob(null, [.082, 1.62, 0], [.012, .025, .018]);                   // ears
+seg([0, 1.47, -.005], [0, 1.56, .005], .055, .048, false);         // neck
+lathe([[0, .9], [.135, .91], [.14, .98], [.142, 1.06], [.16, 1.16], [.182, 1.26], [.192, 1.34], [.178, 1.41], [.12, 1.465], [.05, 1.49], [0, 1.495]], .6);
+lathe([[0, .8], [.1, .805], [.14, .85], [.148, .9], [.138, .96], [0, .97]], .72);   // pelvis
+seg([.195, 1.39, 0], [.238, 1.115, -.01], .05, .042);              // upper arm
+seg([.238, 1.115, -.01], [.268, .865, .02], .042, .03);            // forearm
+blob(null, [.277, .8, .025], [.028, .06, .042], .1);               // hand
+blob(null, [.268, .82, .06], [.012, .035, .012], .3);              // thumb
+seg([.088, .86, 0], [.1, .48, .012], .088, .056);                  // thigh
+seg([.1, .48, .012], [.1, .085, -.012], .056, .034);               // shin
+blob(null, [.1, .035, .035], [.042, .032, .11]);                   // foot
+
+// --- muscle groups (Hevy) ---
+blob("neck", [0, 1.505, .02], [.045, .04, .04]);
+blob("traps", [.065, 1.445, -.035], [.085, .038, .05], -.45);
+blob("shoulders", [.2, 1.375, 0], [.066, .078, .072], .15);
+blob("chest", [.083, 1.315, .078], [.093, .062, .038], .12);
+blob("abdominals", [0, 1.09, .072], [.07, .14, .032]);
+blob("upper_back", [0, 1.31, -.085], [.13, .085, .035]);
+blob("lats", [.105, 1.17, -.07], [.058, .13, .04], -.18);
+blob("lower_back", [0, 1.0, -.075], [.075, .07, .03]);
+blob("glutes", [.068, .875, -.078], [.072, .08, .056]);
+blob("biceps", [.214, 1.245, .03], [.04, .093, .036], .14);
+blob("triceps", [.214, 1.25, -.032], [.043, .1, .038], .14);
+blob("forearms", [.248, 1.03, .008], [.042, .1, .037], .12);
+blob("abductors", [.142, .86, 0], [.034, .07, .055], .1);
+blob("quadriceps", [.094, .69, .032], [.07, .165, .056], .03);
+blob("hamstrings", [.094, .69, -.036], [.062, .155, .05], .03);
+blob("adductors", [.048, .73, .005], [.034, .11, .045], .05);
+blob("calves", [.1, .34, -.035], [.048, .1, .045]);
 
 const scene = new THREE.Scene(); scene.add(body);
 const cam = new THREE.PerspectiveCamera(28, 1, .1, 20);
-cam.position.set(0, .95, 4.1); cam.lookAt(0, .88, 0);
+cam.position.set(0, .92, 4.3); cam.lookAt(0, .88, 0);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const box = $("model"); box.prepend(renderer.domElement);
@@ -329,7 +398,14 @@ function weekStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.
 function updateStats(ws){
   const from = weekStart(), week = ws.filter(w => w._start >= from);
   const kg = week.reduce((t, w) => t + volumeOf(w), 0);
-  $("stKg").innerHTML = kg >= 10000 ? `${(kg / 1000).toFixed(1)}<i>t</i>` : `${kg.toLocaleString()}<i>kg</i>`;
+  $("stKg").innerHTML = `${kg.toLocaleString()}<i>kg</i>`;
+  const km = week.reduce((t, w) => t + w.exercises.filter(e => /treadmill|run|jog/i.test(e.name))
+    .reduce((u, e) => u + e.sets.reduce((v, st) => v + (st.km || 0), 0), 0), 0);
+  $("stKm").innerHTML = `${+km.toFixed(1)}<i>km</i>`;
+  const lv = Math.floor(ws.length / 10) + 1, into = ws.length % 10;
+  $("lvl").textContent = "LV " + lv;
+  $("xpBar").style.width = (into * 10) + "%";
+  $("xpSub").textContent = `${ws.length} workouts · ${10 - into} more to LV ${lv + 1}`;
   const mins = week.reduce((t, w) => t + (w.duration_min || 0), 0);
   const missing = week.filter(w => !w.duration_min).length;
   $("stHrs").innerHTML = `${(mins / 60).toFixed(1)}<i>h</i>`;
@@ -454,8 +530,14 @@ $("authBtn").onclick = async () => {
 onAuthStateChanged(auth, u => {
   isOwner = !!u && u.email === OWNER_EMAIL;
   document.body.classList.toggle("owner", isOwner);
-  $("authBtn").textContent = u ? "Sign out" : "Sign in";
+  $("authBtn").innerHTML = u ? "Sign out" : 'Sign in <span>(only for Imam)</span>';
+  $("whoAmI").innerHTML = !u ? "Only Imam can add entries. Everyone else can look around."
+    : isOwner ? `Signed in as <b>${esc(u.email)}</b>. You can add entries.` : `Signed in as ${esc(u.email)}. This account can only view.`;
 });
+const drawer = $("drawer"), dbg = $("drawerBg");
+const toggleDrawer = on => { drawer.classList.toggle("show", on); dbg.classList.toggle("show", on); };
+$("infoBtn").onclick = () => toggleDrawer(true);
+$("drawerClose").onclick = dbg.onclick = () => toggleDrawer(false);
 
 const sheet = $("sheet"), bg = $("sheetBg");
 const closeSheet = () => { sheet.classList.remove("show"); bg.classList.remove("show"); };
