@@ -24,4 +24,5 @@ Things to build in Testing Ground, later.
 
 ## Firebase
 - Project: `testing-ground-imjhd` (Jakarta, free Spark plan).
-- Test-mode rules expire ~30 days after creation (mid-January 2027): write real rules before then.
+- Rules live in `firestore.rules` (paste into Firebase → Firestore → Rules → Publish after changes).
+- Guests read only; only imam2715@gmail.com writes. Sheets named `private-*` are owner-only.

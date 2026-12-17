@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == "imam2715@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    // List of public sheet names: anyone can read, only the owner can change it.
+    match /_meta/collections {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // List of private sheet names: owner only.
+    match /_meta/private {
+      allow read, write: if isOwner();
+    }
+
+    // Every sheet: guests can read unless its name starts with "private-".
+    // Only the owner can write.
+    match /{sheet}/{row} {
+      allow read: if sheet != "_meta" && (!sheet.matches("private-.*") || isOwner());
+      allow write: if sheet != "_meta" && isOwner();
+    }
+  }
+}
