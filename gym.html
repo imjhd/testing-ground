@@ -317,75 +317,338 @@ const frag = `uniform vec3 uColor; uniform float uFill; varying vec3 vN; varying
   vec3 c = uColor * (f * 1.25 + uFill * 0.6 + 0.035); gl_FragColor = vec4(c, 1.0); }`;
 const makeMat = color => new THREE.ShaderMaterial({
   uniforms: { uColor: { value: color.clone() }, uFill: { value: 0 } },
-  vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
 });
 
 const mats = {}; Object.keys(RECOVERY_H).forEach(m => mats[m] = makeMat(BLUE));
 const baseMat = makeMat(BASE);
-const SPHERE = new THREE.SphereGeometry(1, 28, 18);
 const body = new THREE.Group();
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0);
-const sides = x => x === 0 ? [1] : [1, -1];
 
-// smooth base body (faint), muscles sit on top as glowing shells
-function lathe(profile, depth, y0 = 0){
-  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y - y0)), 40);
-  const m = new THREE.Mesh(g, baseMat); m.position.y = y0; m.scale.z = depth; body.add(m);
-}
-function seg(a, b, r1, r2, joint = true){               // tapered limb from a to b, mirrored
-  for (const k of sides(a[0])) {
-    const A = V(a[0] * k, a[1], a[2]), B = V(b[0] * k, b[1], b[2]);
-    const dir = B.clone().sub(A), len = dir.length();
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, 24, 1, true), baseMat);
-    m.position.copy(A).addScaledVector(dir, .5);
-    m.quaternion.setFromUnitVectors(UP, dir.normalize());
-    body.add(m);
-    if (joint) { const j = new THREE.Mesh(SPHERE, baseMat); j.position.copy(B); j.scale.setScalar(r2); body.add(j); }
+// Sculpted athletic base silhouette + 17 anatomical muscle shells (exact RECOVERY_H keys)
+(function buildSculptedBody(){
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.hypot(a[0], a[1], a[2]);
+  const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+  function evalSpline(pts, y){
+    if (y <= pts[0][0]) return pts[0].slice(1);
+    const last = pts[pts.length - 1];
+    if (y >= last[0]) return last.slice(1);
+    let i = 0; while (i < pts.length - 2 && pts[i + 1][0] < y) i++;
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const t = (y - p1[0]) / Math.max(1e-6, p2[0] - p1[0]), t2 = t * t, t3 = t2 * t, out = [];
+    for (let k = 1; k < p1.length; k++) {
+      const v0 = p0[k], v1 = p1[k], v2 = p2[k], v3 = p3[k];
+      out.push(.5 * ((2 * v1) + (-v0 + v2) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 + (-v0 + 3 * v1 - 3 * v2 + v3) * t3));
+    }
+    return out;
   }
-}
-// ellipsoid; m = muscle group or null; rz tilts it (mirrored)
-function blob(m, p, s, rz = 0, rx = 0){
-  for (const k of sides(p[0])) {
-    const mesh = new THREE.Mesh(SPHERE, m ? mats[m] : baseMat);
-    mesh.position.set(p[0] * k, p[1], p[2]); mesh.scale.set(...s);
-    mesh.rotation.set(rx, 0, rz * k); body.add(mesh);
+
+  function createBuilder(){
+    const pos = [], idx = [];
+    return {
+      add(positions, indices){
+        const off = pos.length / 3;
+        for (let i = 0; i < positions.length; i++) pos.push(positions[i]);
+        for (let i = 0; i < indices.length; i++) idx.push(indices[i] + off);
+      },
+      toGeometry(){
+        const P = new Float32Array(pos), N = new Float32Array(pos.length);
+        const I = pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+        for (let i = 0; i < I.length; i += 3) {
+          const i0 = I[i] * 3, i1 = I[i + 1] * 3, i2 = I[i + 2] * 3;
+          const ax = P[i1] - P[i0], ay = P[i1 + 1] - P[i0 + 1], az = P[i1 + 2] - P[i0 + 2];
+          const bx = P[i2] - P[i0], by = P[i2 + 1] - P[i0 + 1], bz = P[i2 + 2] - P[i0 + 2];
+          const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+          N[i0] += nx; N[i0 + 1] += ny; N[i0 + 2] += nz;
+          N[i1] += nx; N[i1 + 1] += ny; N[i1 + 2] += nz;
+          N[i2] += nx; N[i2 + 1] += ny; N[i2 + 2] += nz;
+        }
+        for (let i = 0; i < N.length; i += 3) {
+          const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1;
+          N[i] /= l; N[i + 1] /= l; N[i + 2] /= l;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+        g.setIndex(new THREE.BufferAttribute(I, 1));
+        return g;
+      }
+    };
   }
-}
 
-// --- base silhouette: broad shoulders, narrow waist (male V-taper) ---
-blob(null, [0, 1.635, .005], [.083, .105, .095]);                  // skull
-blob(null, [0, 1.57, .03], [.068, .05, .07]);                      // jaw
-blob(null, [.082, 1.62, 0], [.012, .025, .018]);                   // ears
-seg([0, 1.47, -.005], [0, 1.56, .005], .055, .048, false);         // neck
-lathe([[0, .9], [.135, .91], [.14, .98], [.142, 1.06], [.16, 1.16], [.182, 1.26], [.192, 1.34], [.178, 1.41], [.12, 1.465], [.05, 1.49], [0, 1.495]], .6);
-lathe([[0, .8], [.1, .805], [.14, .85], [.148, .9], [.138, .96], [0, .97]], .72);   // pelvis
-seg([.195, 1.39, 0], [.238, 1.115, -.01], .05, .042);              // upper arm
-seg([.238, 1.115, -.01], [.268, .865, .02], .042, .03);            // forearm
-blob(null, [.277, .8, .025], [.028, .06, .042], .1);               // hand
-blob(null, [.268, .82, .06], [.012, .035, .012], .3);              // thumb
-seg([.088, .86, 0], [.1, .48, .012], .088, .056);                  // thigh
-seg([.1, .48, .012], [.1, .085, -.012], .056, .034);               // shin
-blob(null, [.1, .035, .035], [.042, .032, .11]);                   // foot
+  function addSym(builder, geom, mirror = true){
+    builder.add(geom.positions, geom.indices);
+    if (!mirror) return;
+    const P = new Float32Array(geom.positions.length);
+    for (let i = 0; i < P.length; i += 3) { P[i] = -geom.positions[i]; P[i + 1] = geom.positions[i + 1]; P[i + 2] = geom.positions[i + 2]; }
+    const I = new Uint32Array(geom.indices.length);
+    for (let i = 0; i < I.length; i += 3) { I[i] = geom.indices[i]; I[i + 1] = geom.indices[i + 2]; I[i + 2] = geom.indices[i + 1]; }
+    builder.add(P, I);
+  }
 
-// --- muscle groups (Hevy) ---
-blob("neck", [0, 1.505, .02], [.045, .04, .04]);
-blob("traps", [.065, 1.445, -.035], [.085, .038, .05], -.45);
-blob("shoulders", [.2, 1.375, 0], [.066, .078, .072], .15);
-blob("chest", [.083, 1.315, .078], [.093, .062, .038], .12);
-blob("abdominals", [0, 1.09, .072], [.07, .14, .032]);
-blob("upper_back", [0, 1.31, -.085], [.13, .085, .035]);
-blob("lats", [.105, 1.17, -.07], [.058, .13, .04], -.18);
-blob("lower_back", [0, 1.0, -.075], [.075, .07, .03]);
-blob("glutes", [.068, .875, -.078], [.072, .08, .056]);
-blob("biceps", [.214, 1.245, .03], [.04, .093, .036], .14);
-blob("triceps", [.214, 1.25, -.032], [.043, .1, .038], .14);
-blob("forearms", [.248, 1.03, .008], [.042, .1, .037], .12);
-blob("abductors", [.142, .86, 0], [.034, .07, .055], .1);
-blob("quadriceps", [.094, .69, .032], [.07, .165, .056], .03);
-blob("hamstrings", [.094, .69, -.036], [.062, .155, .05], .03);
-blob("adductors", [.048, .73, .005], [.034, .11, .045], .05);
-blob("calves", [.1, .34, -.035], [.048, .1, .045]);
+  function makeLoft(centerFn, crossFn, refDir, uSegs = 18, vSegs = 16){
+    const positions = [], indices = [], ref = norm(refDir), pts = [];
+    for (let iu = 0; iu <= uSegs; iu++) pts.push(centerFn(iu / uSegs));
+    for (let iu = 0; iu <= uSegs; iu++) {
+      const u = iu / uSegs, p = pts[iu];
+      const T = norm(sub(pts[Math.min(uSegs, iu + 1)], pts[Math.max(0, iu - 1)]));
+      let side = cross(ref, T); if (len(side) < 1e-4) side = cross([1, 0, 0], T);
+      side = norm(side); const out = norm(cross(T, side));
+      for (let iv = 0; iv <= vSegs; iv++) {
+        const [lx, ly] = crossFn(u, (iv / vSegs) * Math.PI * 2);
+        const w = add(p, add(scale(side, lx), scale(out, ly)));
+        positions.push(w[0], w[1], w[2]);
+      }
+    }
+    const row = vSegs + 1;
+    for (let iu = 0; iu < uSegs; iu++)
+      for (let iv = 0; iv < vSegs; iv++) {
+        const a = iu * row + iv, b = (iu + 1) * row + iv, c = (iu + 1) * row + iv + 1, d = iu * row + iv + 1;
+        indices.push(a, b, d, b, c, d);
+      }
+    return { positions, indices };
+  }
+
+  function belly(A, B, bend, refDir, opts){
+    const { rx = .03, ry = .024, peak = .45, pA = .72, pB = .85, flatBack = .5, uSegs = 18, vSegs = 16 } = opts;
+    const M = add(scale(add(A, B), .5), bend || [0, 0, 0]);
+    const normMax = Math.pow(peak, pA) * Math.pow(1 - peak, pB) || 1;
+    return makeLoft(
+      u => { const o = 1 - u; return [o * o * A[0] + 2 * o * u * M[0] + u * u * B[0], o * o * A[1] + 2 * o * u * M[1] + u * u * B[1], o * o * A[2] + 2 * o * u * M[2] + u * u * B[2]]; },
+      (u, ang) => {
+        const env = u <= 0 || u >= 1 ? 0 : (Math.pow(u, pA) * Math.pow(1 - u, pB)) / normMax;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        return [ca * rx * env, (sa >= 0 ? sa : sa * flatBack) * ry * env];
+      },
+      refDir, uSegs, vSegs
+    );
+  }
+
+  function makePatch(surfFn, uSegs = 16, vSegs = 14){
+    const outer = [], inner = [];
+    for (let iu = 0; iu <= uSegs; iu++)
+      for (let iv = 0; iv <= vSegs; iv++) {
+        const { p, n, tOut, tIn } = surfFn(iu / uSegs, iv / vSegs), nn = norm(n);
+        const po = add(p, scale(nn, tOut)), pi = add(p, scale(nn, -(tIn || 0)));
+        outer.push(po[0], po[1], po[2]); inner.push(pi[0], pi[1], pi[2]);
+      }
+    const count = (uSegs + 1) * (vSegs + 1), positions = outer.concat(inner), indices = [], row = vSegs + 1;
+    for (let iu = 0; iu < uSegs; iu++)
+      for (let iv = 0; iv < vSegs; iv++) {
+        const a = iu * row + iv, b = (iu + 1) * row + iv, c = (iu + 1) * row + iv + 1, d = iu * row + iv + 1;
+        indices.push(a, b, d, b, c, d, a + count, d + count, b + count, b + count, d + count, c + count);
+      }
+    return { positions, indices };
+  }
+
+  function continuousLimb(stations, uSegs = 28, vSegs = 16){
+    return makeLoft(
+      u => evalSpline(stations, u).slice(0, 3),
+      (u, ang) => {
+        const v = evalSpline(stations, u), cap = u <= 0 || u >= 1 ? 0 : Math.pow(Math.sin(Math.PI * u), .12);
+        return [Math.cos(ang) * v[3] * cap, Math.sin(ang) * v[4] * cap];
+      },
+      [0, 0, 1], uSegs, vSegs
+    );
+  }
+
+  // Shared athletic torso surface [y, rx, zFront, zBack, squareness]
+  const TORSO_PROFILE = [
+    [.775, .004, .004, -.004, 0], [.805, .115, .068, -.088, .15], [.855, .146, .086, -.106, .20],
+    [.905, .148, .092, -.098, .18], [.960, .138, .094, -.080, .14], [1.030, .132, .096, -.076, .12],
+    [1.115, .148, .102, -.086, .15], [1.210, .172, .112, -.100, .22], [1.310, .190, .118, -.106, .28],
+    [1.385, .188, .096, -.092, .25], [1.438, .125, .066, -.068, .10], [1.478, .060, .052, -.052, .02],
+    [1.495, .004, .004, -.004, 0]
+  ];
+  function torsoPoint(y, theta){
+    const [rx, zF, zB, sq] = evalSpline(TORSO_PROFILE, y), ct = Math.cos(theta), st = Math.sin(theta);
+    const exp = 1 - sq * .24, sc = Math.sign(ct) * Math.pow(Math.abs(ct), exp), ss = Math.sign(st) * Math.pow(Math.abs(st), exp);
+    const rz = st >= 0 ? zF : -zB;
+    const furrow = (1 - Math.abs(sc)) * (st > 0 ? smoothstep(1.18, 1.36, y) * .007 : smoothstep(.86, 1.38, y) * .011);
+    return { p: [rx * sc, y, (rz - furrow) * ss], n: norm([ct / Math.max(.01, rx), 0, st / Math.max(.01, rz)]) };
+  }
+
+  // Right-side limb landmarks (mirrored automatically)
+  const SH = [.198, 1.380, -.006], EL = [.238, 1.115, -.014], WR = [.270, .878, .020];
+  const HI = [.090, .865, 0], KN = [.100, .485, .010], AN = [.098, .080, -.012];
+  const ptAlong = (A, B, t, off = [0, 0, 0]) => [lerp(A[0], B[0], t) + off[0], lerp(A[1], B[1], t) + off[1], lerp(A[2], B[2], t) + off[2]];
+
+  const builders = { base: createBuilder() };
+  Object.keys(RECOVERY_H).forEach(m => builders[m] = createBuilder());
+
+  // --- base silhouette ---
+  { // Torso
+    const yS = 36, aS = 38, pos = [], idx = [], row = aS + 1;
+    for (let iy = 0; iy <= yS; iy++) {
+      const y = lerp(.775, 1.495, iy / yS);
+      for (let ia = 0; ia <= aS; ia++) { const { p } = torsoPoint(y, (ia / aS) * Math.PI * 2); pos.push(p[0], p[1], p[2]); }
+    }
+    for (let iy = 0; iy < yS; iy++) for (let ia = 0; ia < aS; ia++) {
+      const a = iy * row + ia, b = (iy + 1) * row + ia, c = (iy + 1) * row + ia + 1, d = iy * row + ia + 1;
+      idx.push(a, d, b, b, d, c);
+    }
+    builders.base.add(pos, idx);
+  }
+  { // Head, jaw, neck & ears
+    const hp = [[1.545, .002, .028, .020], [1.568, .048, .072, -.018], [1.602, .068, .084, -.056], [1.645, .077, .092, -.086], [1.695, .078, .086, -.094], [1.735, .056, .060, -.066], [1.752, .002, .004, -.004]];
+    const yS = 18, aS = 28, pos = [], idx = [], row = aS + 1;
+    for (let iy = 0; iy <= yS; iy++) {
+      const y = lerp(1.545, 1.752, iy / yS), [rx, zF, zB] = evalSpline(hp, y), zM = (zF + zB) * .5, rz = Math.max(.002, (zF - zB) * .5);
+      for (let ia = 0; ia <= aS; ia++) { const th = (ia / aS) * Math.PI * 2; pos.push(rx * Math.cos(th), y, zM + rz * Math.sin(th)); }
+    }
+    for (let iy = 0; iy < yS; iy++) for (let ia = 0; ia < aS; ia++) {
+      const a = iy * row + ia, b = (iy + 1) * row + ia, c = (iy + 1) * row + ia + 1, d = iy * row + ia + 1;
+      idx.push(a, d, b, b, d, c);
+    }
+    builders.base.add(pos, idx);
+    const nk = belly([0, 1.455, -.008], [0, 1.585, 0], [0, 0, -.004], [0, 0, 1], { rx: .051, ry: .049, peak: .45, pA: .25, pB: .25, flatBack: 1, uSegs: 10, vSegs: 18 });
+    builders.base.add(nk.positions, nk.indices);
+    addSym(builders.base, belly([.076, 1.615, -.012], [.078, 1.655, -.016], [.008, 0, 0], [1, 0, 0], { rx: .012, ry: .010, peak: .5, flatBack: .8, uSegs: 8, vSegs: 10 }));
+  }
+  // Seamless continuous arms, hands, legs & feet
+  addSym(builders.base, continuousLimb([
+    [0, .184, 1.392, -.006, .046, .044], [.12, .204, 1.350, -.007, .044, .042], [.32, .222, 1.235, -.011, .040, .039],
+    [.52, .238, 1.115, -.014, .036, .034], [.68, .251, 1.032, -.002, .036, .033], [.86, .264, .935, .012, .028, .025], [1, .270, .872, .020, .023, .019]
+  ], 26, 16));
+  addSym(builders.base, belly([.270, .880, .020], [.276, .746, .030], [.005, 0, .005], [1, 0, 0], { rx: .032, ry: .015, peak: .36, pA: .35, pB: .9, flatBack: .95, uSegs: 10, vSegs: 12 }));
+  addSym(builders.base, belly([.262, .858, .040], [.256, .798, .066], [0, 0, .006], [0, 0, 1], { rx: .010, ry: .010, peak: .4, flatBack: 1, uSegs: 8, vSegs: 10 }));
+  addSym(builders.base, continuousLimb([
+    [0, .088, .885, -.004, .072, .070], [.18, .094, .760, .003, .066, .064], [.38, .098, .600, .008, .056, .054],
+    [.50, .100, .485, .012, .048, .047], [.64, .100, .360, 0, .045, .044], [.84, .099, .195, -.008, .033, .033],
+    [.95, .098, .092, -.012, .029, .030], [1, .098, .036, -.016, .030, .034]
+  ], 32, 18));
+  addSym(builders.base, belly([.097, .056, -.036], [.104, .022, .120], [.003, -.008, .008], [0, 1, 0], { rx: .036, ry: .025, peak: .34, pA: .5, pB: .72, flatBack: .38, uSegs: 12, vSegs: 14 }));
+
+  // --- 17 muscle groups (Hevy) ---
+  // chest: fan-shaped pectoralis major converging to humerus
+  addSym(builders.chest, makePatch((u, v) => {
+    const yBot = lerp(1.244, 1.326, Math.pow(u, 1.45)) - Math.sin(u * Math.PI) * .018;
+    const yTop = lerp(1.384, 1.370, Math.pow(u, 1.25)) + Math.sin(Math.pow(u, .7) * Math.PI) * .016;
+    const y = lerp(yBot, yTop, v), base = torsoPoint(y, lerp(Math.PI * .494, .14, Math.pow(u, .90)));
+    const armT = smoothstep(.66, 1, u), ins = [.204, lerp(1.326, 1.366, v), .026];
+    const p = [lerp(base.p[0], ins[0], armT), lerp(base.p[1], ins[1], armT), lerp(base.p[2], ins[2], armT)];
+    const n = norm([lerp(base.n[0], .34, armT), lerp(base.n[1], .04, armT), lerp(base.n[2], .93, armT)]);
+    const thick = .023 * Math.pow(Math.sin(u * Math.PI), .56) * Math.pow(Math.sin(v * Math.PI), .54)
+      * (.74 + .40 * Math.exp(-Math.pow((v - .32) / .28, 2))) * (1 - .12 * Math.exp(-Math.pow((v - .72) / .09, 2))) * (1 - .35 * armT);
+    return { p, n, tOut: thick, tIn: thick * .16 };
+  }, 18, 14));
+
+  // shoulders: 3-headed deltoid cap (lateral, anterior, posterior)
+  {
+    const tub = ptAlong(SH, EL, .40, [.012, .004, .002]);
+    addSym(builders.shoulders, belly([.180, 1.408, -.005], tub, [.022, .008, .002], [1, .22, 0], { rx: .038, ry: .028, peak: .36, pA: .66, pB: 1.08, flatBack: .32, uSegs: 16, vSegs: 14 }));
+    addSym(builders.shoulders, belly([.148, 1.398, .056], add(tub, [-.004, .008, .016]), [.020, .006, .022], [.55, .18, .82], { rx: .029, ry: .022, peak: .38, pA: .70, pB: 1.05, flatBack: .32, uSegs: 16, vSegs: 14 }));
+    addSym(builders.shoulders, belly([.140, 1.392, -.068], add(tub, [-.004, .008, -.016]), [.020, .006, -.022], [.55, .15, -.82], { rx: .030, ry: .022, peak: .38, pA: .70, pB: 1.05, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  }
+
+  // biceps: long & short heads
+  {
+    const bTop = ptAlong(SH, EL, .16), bBot = ptAlong(SH, EL, .90);
+    addSym(builders.biceps, belly(add(bTop, [.012, .01, .022]), add(bBot, [.005, 0, .022]), [.009, -.004, .022], [.25, 0, .96], { rx: .023, ry: .021, peak: .48, pA: .8, pB: .95, flatBack: .32, uSegs: 16, vSegs: 14 }));
+    addSym(builders.biceps, belly(add(bTop, [-.011, .014, .020]), add(bBot, [-.006, .004, .020]), [-.007, -.004, .020], [-.2, 0, .98], { rx: .021, ry: .020, peak: .45, pA: .8, pB: .95, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  }
+
+  // triceps: horseshoe (lateral + long + tendon taper)
+  addSym(builders.triceps, belly(ptAlong(SH, EL, .22, [.020, 0, -.016]), ptAlong(SH, EL, .72, [.011, 0, -.028]), [.016, .005, -.015], [.65, 0, -.76], { rx: .024, ry: .021, peak: .44, pA: .72, pB: .95, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  addSym(builders.triceps, belly(ptAlong(SH, EL, .12, [-.013, 0, -.020]), ptAlong(SH, EL, .78, [-.008, 0, -.028]), [-.011, .004, -.018], [-.35, 0, -.94], { rx: .025, ry: .023, peak: .42, pA: .68, pB: 1, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  addSym(builders.triceps, belly(ptAlong(SH, EL, .56, [0, 0, -.026]), ptAlong(SH, EL, .96, [0, 0, -.020]), [0, 0, -.006], [0, 0, -1], { rx: .020, ry: .012, peak: .30, pA: .6, pB: .9, flatBack: .3, uSegs: 12, vSegs: 12 }));
+
+  // forearms: brachioradialis + flexors + extensors
+  addSym(builders.forearms, belly(ptAlong(SH, EL, .86, [.018, 0, .006]), ptAlong(EL, WR, .78, [.007, 0, .016]), [.016, .010, .015], [.7, 0, .7], { rx: .020, ry: .018, peak: .34, pA: .65, pB: 1.15, flatBack: .32, uSegs: 16, vSegs: 12 }));
+  addSym(builders.forearms, belly(ptAlong(EL, WR, .02, [-.015, 0, .009]), ptAlong(EL, WR, .84, [-.007, 0, .009]), [-.014, .009, .011], [-.7, 0, .7], { rx: .021, ry: .018, peak: .30, pA: .6, pB: 1.25, flatBack: .32, uSegs: 16, vSegs: 12 }));
+  addSym(builders.forearms, belly(ptAlong(EL, WR, .02, [.013, 0, -.013]), ptAlong(EL, WR, .82, [.007, 0, -.011]), [.013, .008, -.015], [.55, 0, -.82], { rx: .021, ry: .017, peak: .28, pA: .6, pB: 1.25, flatBack: .32, uSegs: 16, vSegs: 12 }));
+
+  // abdominals: 6-pack rectus abdominis + lower V + external obliques
+  [[1.160, 1.228, .056, .014], [1.088, 1.156, .055, .015], [1.016, 1.084, .052, .015], [.904, 1.012, .044, .013]].forEach(([y0, y1, wM, dp], idx) => {
+    addSym(builders.abdominals, makePatch((u, v) => {
+      const y = lerp(y0, y1, v), xT = lerp(.004, .004 + wM * (idx === 3 ? lerp(.32, 1, Math.pow(v, .6)) : 1), u);
+      const [rx] = evalSpline(TORSO_PROFILE, y), { p, n } = torsoPoint(y, Math.acos(clamp(xT / Math.max(.01, rx), -.95, .95)));
+      const m = Math.pow(Math.sin(u * Math.PI), .56) * Math.pow(Math.sin(v * Math.PI), .56);
+      return { p, n, tOut: dp * m, tIn: dp * .14 * m };
+    }, 10, 10));
+  });
+  addSym(builders.abdominals, makePatch((u, v) => {
+    const { p, n } = torsoPoint(lerp(.945 - u * .025, 1.198 - u * .032, v), lerp(Math.PI * .34, .06, u));
+    const t = .014 * Math.pow(Math.sin(u * Math.PI), .58) * Math.pow(Math.sin(v * Math.PI), .58) * (.86 + .22 * Math.sin(v * Math.PI * 2.5));
+    return { p, n, tOut: t, tIn: t * .14 };
+  }, 12, 12));
+
+  // lats: wide V-taper wings
+  addSym(builders.lats, makePatch((u, v) => {
+    const y = lerp(lerp(1.005, 1.252, Math.pow(u, .82)), lerp(1.205, 1.350, Math.pow(u, .68)), v);
+    const base = torsoPoint(y, lerp(-Math.PI * .45 + v * .18, .04 - (1 - v) * .14, Math.pow(u, .85)));
+    const flare = .019 * Math.pow(Math.sin(u * Math.PI), .72) * Math.pow(v, .7);
+    const t = .021 * Math.pow(Math.sin(u * Math.PI), .54) * Math.pow(Math.sin(v * Math.PI), .56) * (.7 + .48 * u * v);
+    return { p: [base.p[0] + flare * Math.max(0, base.n[0]), base.p[1], base.p[2]], n: base.n, tOut: t, tIn: t * .18 };
+  }, 18, 14));
+
+  // traps: kite/hood from neck to shoulder ridge and mid-spine
+  addSym(builders.traps, makePatch((u, v) => {
+    const wV = Math.sin(Math.pow(v, .72) * Math.PI), y = lerp(lerp(1.165, 1.545, v), lerp(1.235, 1.426, Math.pow(v, .42)), u * wV);
+    const nb = smoothstep(.68, 1, v), base = torsoPoint(Math.min(y, 1.468), lerp(-Math.PI * .496, -Math.PI * .04, u * wV));
+    const nkP = [lerp(.005, .162 * wV + .024, u), y, lerp(-.056, -.015, u * wV)];
+    const p = [lerp(base.p[0], nkP[0], nb), lerp(base.p[1], nkP[1], nb), lerp(base.p[2], nkP[2], nb)];
+    const n = norm([lerp(base.n[0], .30 * u, nb), lerp(.26 * v, .64, nb), lerp(base.n[2], -.68, nb)]);
+    const t = .021 * Math.pow(Math.sin(u * Math.PI), .52) * Math.pow(Math.sin(v * Math.PI), .56) * (1 + .42 * Math.exp(-Math.pow((v - .68) / .22, 2)));
+    return { p, n, tOut: t, tIn: t * .18 };
+  }, 16, 18));
+
+  // upper_back: scapular / rhomboid / infraspinatus pads
+  addSym(builders.upper_back, makePatch((u, v) => {
+    const { p, n } = torsoPoint(lerp(1.234 + u * .024, 1.375 - u * .014, v), lerp(-Math.PI * .41, -Math.PI * .14, u));
+    const t = .019 * Math.pow(Math.sin(u * Math.PI), .58) * Math.pow(Math.sin(v * Math.PI), .58);
+    return { p, n, tOut: t, tIn: t * .18 };
+  }, 14, 12));
+
+  // lower_back: twin erector spinae columns
+  addSym(builders.lower_back, belly([.032, .935, -.088], [.038, 1.185, -.094], [.004, 0, .010], [.16, 0, -.98], { rx: .029, ry: .019, peak: .44, pA: .68, pB: .95, flatBack: .35, uSegs: 16, vSegs: 14 }));
+
+  // neck: sternocleidomastoid V-straps + lateral neck
+  addSym(builders.neck, belly([.046, 1.568, -.012], [.012, 1.454, .052], [.010, -.004, .016], [.45, 0, .89], { rx: .015, ry: .013, peak: .48, pA: .65, pB: .78, flatBack: .4, uSegs: 14, vSegs: 12 }));
+  addSym(builders.neck, belly([.042, 1.562, -.026], [.046, 1.468, -.010], [.010, 0, -.004], [.85, 0, -.5], { rx: .015, ry: .012, peak: .5, flatBack: .4, uSegs: 12, vSegs: 10 }));
+
+  // glutes: gluteus maximus with gluteal fold
+  addSym(builders.glutes, makePatch((u, v) => {
+    const yBot = lerp(.798, .836, Math.pow(u, 1.55)), yTop = lerp(.952, .916, Math.pow(u, 1.35)) + Math.sin(u * Math.PI) * .010;
+    const { p, n } = torsoPoint(lerp(yBot, yTop, v), lerp(-Math.PI * .493, -Math.PI * .08, u));
+    const t = .035 * Math.pow(Math.sin(u * Math.PI), .56) * Math.pow(Math.sin(v * Math.PI), .56) * (.80 + .36 * Math.exp(-Math.pow((v - .38) / .30, 2)));
+    return { p, n, tOut: t, tIn: t * .22 };
+  }, 16, 14));
+
+  // abductors: gluteus medius & TFL on outer hip shelf
+  addSym(builders.abductors, makePatch((u, v) => {
+    const { p, n } = torsoPoint(lerp(.822 + Math.abs(u - .5) * .02, .956 - Math.abs(u - .5) * .018, v), lerp(-.34, .42, u));
+    const t = .021 * Math.pow(Math.sin(u * Math.PI), .58) * Math.pow(Math.sin(v * Math.PI), .58);
+    return { p, n, tOut: t, tIn: t * .18 };
+  }, 12, 12));
+
+  // quadriceps: rectus femoris + vastus lateralis + VMO teardrop
+  addSym(builders.quadriceps, belly(ptAlong(HI, KN, .02, [.002, 0, .056]), ptAlong(HI, KN, .90, [.002, 0, .044]), [.004, .008, .022], [.05, 0, 1], { rx: .032, ry: .025, peak: .42, pA: .70, pB: 1.05, flatBack: .32, uSegs: 18, vSegs: 14 }));
+  addSym(builders.quadriceps, belly(ptAlong(HI, KN, .02, [.052, 0, .014]), ptAlong(HI, KN, .88, [.036, 0, .024]), [.026, .012, .016], [.82, 0, .56], { rx: .039, ry: .029, peak: .40, pA: .68, pB: 1.05, flatBack: .32, uSegs: 18, vSegs: 14 }));
+  addSym(builders.quadriceps, belly(ptAlong(HI, KN, .38, [-.036, 0, .030]), ptAlong(HI, KN, .93, [-.028, 0, .032]), [-.018, -.008, .018], [-.62, 0, .78], { rx: .029, ry: .023, peak: .58, pA: .95, pB: .65, flatBack: .32, uSegs: 16, vSegs: 14 }));
+
+  // hamstrings: biceps femoris + semitendinosus
+  addSym(builders.hamstrings, belly(ptAlong(HI, KN, .05, [.016, 0, -.056]), ptAlong(HI, KN, .92, [.028, 0, -.038]), [.015, .006, -.020], [.35, 0, -.94], { rx: .031, ry: .026, peak: .42, pA: .70, pB: 1, flatBack: .32, uSegs: 18, vSegs: 14 }));
+  addSym(builders.hamstrings, belly(ptAlong(HI, KN, .05, [-.018, 0, -.056]), ptAlong(HI, KN, .92, [-.026, 0, -.038]), [-.015, .006, -.020], [-.35, 0, -.94], { rx: .030, ry: .026, peak: .44, pA: .70, pB: 1, flatBack: .32, uSegs: 18, vSegs: 14 }));
+
+  // adductors: inner thigh wedge
+  addSym(builders.adductors, belly(ptAlong(HI, KN, .01, [-.054, .015, .008]), ptAlong(HI, KN, .68, [-.042, 0, .004]), [-.015, .008, .006], [-.96, 0, .25], { rx: .037, ry: .023, peak: .32, pA: .58, pB: 1.15, flatBack: .38, uSegs: 16, vSegs: 14 }));
+
+  // calves: medial & lateral gastrocnemius + soleus taper
+  addSym(builders.calves, belly(ptAlong(KN, AN, .08, [-.015, 0, -.035]), ptAlong(KN, AN, .60, [-.011, 0, -.035]), [-.015, .004, -.025], [-.45, 0, -.89], { rx: .025, ry: .024, peak: .52, pA: .80, pB: .85, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  addSym(builders.calves, belly(ptAlong(KN, AN, .06, [.015, 0, -.035]), ptAlong(KN, AN, .54, [.013, 0, -.035]), [.015, .006, -.023], [.45, 0, -.89], { rx: .023, ry: .022, peak: .46, pA: .78, pB: .90, flatBack: .32, uSegs: 16, vSegs: 14 }));
+  addSym(builders.calves, belly(ptAlong(KN, AN, .26, [0, 0, -.031]), ptAlong(KN, AN, .92, [0, 0, -.023]), [0, 0, -.013], [0, 0, -1], { rx: .029, ry: .017, peak: .36, pA: .65, pB: 1.15, flatBack: .32, uSegs: 14, vSegs: 12 }));
+
+  body.add(new THREE.Mesh(builders.base.toGeometry(), baseMat));
+  Object.keys(RECOVERY_H).forEach(m => body.add(new THREE.Mesh(builders[m].toGeometry(), mats[m])));
+})();
 
 const scene = new THREE.Scene(); scene.add(body);
 const cam = new THREE.PerspectiveCamera(28, 1, .1, 20);
