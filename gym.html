@@ -116,6 +116,59 @@
   .sheet .btns button{flex:1;height:48px;border-radius:14px;font-weight:800;background:var(--card2)}
   .sheet .btns .primary{background:var(--gold);color:#111}
   .sheet .btns button:disabled{opacity:.4}
+
+  /* Progress chart */
+  .progress{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 10px;margin-top:10px}
+  .pg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pg-head h3{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .seg{display:flex;background:var(--card2);border-radius:999px;padding:2px}
+  .seg button{height:26px;padding:0 10px;border-radius:999px;font-size:.72rem;font-weight:700;color:var(--muted)}
+  .seg button.on{background:var(--fg);color:var(--bg)}
+  .pg-src{font-size:.75rem;color:var(--muted);margin-top:4px;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;min-height:1.1em}
+  .pg-src button{color:var(--gold);font-weight:700;font-size:.75rem}
+  .pg-chart{position:relative;margin-top:6px}
+  .pg-chart svg{display:block;width:100%;touch-action:pan-y;cursor:grab}
+  .pg-chart text{fill:var(--muted);font-size:10px;font-weight:600}
+  .pg-chart .yl{text-anchor:end}
+  .pg-chart .xl{text-anchor:middle}
+  .pg-chart .unit{font-size:9px;font-weight:700;fill:#6b7080}
+  .pg-chart .grid,.pg-chart .xg{stroke:#1b1e28}
+  .pg-chart .zero{stroke:#3a3f4f}
+  .pg-chart .ax{stroke:#2c3040}
+  .pg-chart .brk{stroke:#2c3040;stroke-dasharray:2 4}
+  .pg-chart .brkm{stroke:var(--muted);stroke-width:1.5;fill:none}
+  .pg-chart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .pg-chart .cross{stroke:rgba(255,255,255,.25);display:none}
+  .pg-chart .pg-empty{text-anchor:middle;font-size:12px}
+  .pg-tip{position:absolute;top:0;left:0;pointer-events:none;background:rgba(11,12,17,.94);border:1px solid var(--line);border-radius:10px;padding:6px 8px;
+    font-size:.72rem;display:none;max-width:min(260px,90%);z-index:2}
+  .pg-tip b{display:block;color:var(--muted);font-size:.68rem;margin-bottom:2px}
+  .pg-tip div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pg-tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .pg-tip em{font-style:normal;font-weight:800}
+  .pg-ctrl{display:flex;gap:4px;align-items:center;margin-top:4px}
+  .pg-ctrl button{height:28px;min-width:34px;padding:0 8px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--muted);background:var(--card2)}
+  .pg-ctrl button.on{background:var(--fg);color:var(--bg)}
+  .pg-ctrl .sp{flex:1}
+  .pg-hint{font-size:.66rem;color:#5d6272;margin-top:5px;text-align:center}
+  .pg-rows{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .pg-row{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:12px;padding:5px 5px 5px 10px}
+  .pg-row i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+  .pg-row .n{flex:1;min-width:0;font-size:.8rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pg-row .n small{color:var(--muted);font-weight:600}
+  .progress select{font:inherit;font-size:.75rem;font-weight:700;color:var(--fg);background:#0b0c11;border:1px solid var(--line);border-radius:999px;height:30px;padding:0 8px;max-width:45%}
+  .pg-row .x{width:30px;height:30px;border-radius:50%;color:var(--muted);flex:none}
+  .progress select.pg-add{width:100%;max-width:none;height:36px;border-style:dashed;color:var(--muted);border-radius:12px;background:transparent}
+  .pg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pg-chip{font-size:.75rem;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;gap:6px}
+  .pg-chip i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c)}
+  .pg-chip.on{color:var(--fg);border-color:var(--c)}
+  .pg-chip.on i{background:var(--c)}
+  .ex-top{display:flex;align-items:center;gap:8px}
+  .ex-top b{flex:1;min-width:0}
+  .ex-pin{font-size:.7rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px;flex:none}
+  .ex-pin.on{color:var(--gold);border-color:rgba(255,200,61,.5)}
+  .chart-btn{margin-top:12px;width:100%;height:38px;border-radius:12px;background:var(--card2);font-weight:800;font-size:.8rem;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -146,6 +199,18 @@
     <button class="tab on" data-tab="workouts">Workouts</button>
     <button class="tab" data-tab="body">Body stats</button>
   </div>
+  <section class="progress" id="pg" hidden>
+    <div class="pg-head"><h3>Progress</h3>
+      <div class="seg" id="pgScale"><button data-s="abs">Value</button><button data-s="pct">% change</button></div></div>
+    <div class="pg-src" id="pgSrc"></div>
+    <div class="pg-chart" id="pgChart"><svg id="pgSvg"></svg><div class="pg-tip" id="pgTip"></div></div>
+    <div class="pg-ctrl" id="pgCtrl">
+      <button data-r="1M">1M</button><button data-r="3M">3M</button><button data-r="6M">6M</button><button data-r="1Y">1Y</button><button data-r="All">All</button>
+      <span class="sp"></span><button data-z="1.5" aria-label="Zoom out">−</button><button data-z="0.667" aria-label="Zoom in">+</button>
+    </div>
+    <div class="pg-hint">Drag to scroll · pinch or −/+ to zoom · tap for values</div>
+    <div id="pgEdit"></div>
+  </section>
   <button class="add" id="addBtn">+ Add workout</button>
   <div class="list" id="list"><p class="empty">Loading…</p></div>
 
@@ -157,6 +222,7 @@
     <div class="how"><b>📊 Body stats</b><p>Measured on the InBody body composition analyzer at my gym: weight, body fat, muscle mass, body water and BMR.</p></div>
     <div class="how"><b>🧍 Muscle map</b><p>Each exercise is linked to the muscle groups Hevy uses. Gold means trained in the last 7 days. It starts solid and fades to an outline as the muscle recovers (24–72 hours, depending on the muscle).</p></div>
     <div class="how"><b>⭐ Level</b><p>One level for every 10 workouts.</p></div>
+    <div class="how"><b>📈 Progress</b><p>Charts each exercise over time (estimated 1-rep max, max weight, volume, reps, distance, pace…) and every body stat. Numbers of very different sizes get their own band, with the empty space between them cut out. Your picks are saved on this device.</p></div>
     <p class="by">Part of my <a href="./">Testing Ground</a>, built from my phone.</p>
     <div class="auth-box">
       <p id="whoAmI">Only Imam can add entries. Everyone else can look around.</p>
@@ -461,7 +527,8 @@ function setLine(s){
 
 function renderWorkouts(ws){
   if (!ws.length) return '<p class="empty">No workouts yet.</p>';
-  return ws.slice(0, shown).map(w => `
+  const inChart = new Set(wSeries().map(s => s.name));
+  return ws.slice(0, shown).map((w, wi) => `
     <div class="item">
       <button class="item-head"><div class="t"><b>${esc(w.title || "Workout")}</b>
         <span>${fmtDay(w._start)} · ${w._start.toTimeString().slice(0, 5)}${w.duration_min ? " · " + w.duration_min + " min" : ""}</span></div>
@@ -469,15 +536,19 @@ function renderWorkouts(ws){
         <span class="chev">⌄</span></button>
       <div class="item-body">
         ${w.description ? `<p class="desc">“${esc(w.description)}”</p>` : ""}
-        ${w.exercises.map(e => `<div class="ex"><b>${esc(e.name)}</b>
+        ${w.exercises.map(e => `<div class="ex"><div class="ex-top"><b>${esc(e.name)}</b>
+            <button class="ex-pin${inChart.has(e.name) ? " on" : ""}" data-n="${esc(e.name)}">${inChart.has(e.name) ? "✓ In chart" : "+ Chart"}</button></div>
           ${e.notes ? `<div class="note">“${esc(e.notes)}”</div>` : ""}
           <div class="sets">${e.sets.map(setLine).map(esc).join(" · ")}</div></div>`).join("")}
+        <button class="chart-btn" data-w="${wi}">📈 Chart this session</button>
       </div>
     </div>`).join("") + (ws.length > shown ? `<button class="more" id="more">Show more (${ws.length - shown} left)</button>` : "");
 }
 
+const bodyRows = () => rows("body").map(r => ({ ...r, _d: toDate(r.Date) })).filter(r => r._d && !isNaN(r._d)).sort((a, b) => b._d - a._d);
+
 function renderBody(){
-  const list = rows("body").map(r => ({ ...r, _d: toDate(r.Date) })).filter(r => r._d && !isNaN(r._d)).sort((a, b) => b._d - a._d);
+  const list = bodyRows();
   if (!list.length) return '<p class="empty">No measurements yet.</p>';
   const [a, b] = list;
   const delta = (k, unit) => {
@@ -498,20 +569,376 @@ function renderBody(){
     </div>`).join("") + (list.length > shown ? `<button class="more" id="more">Show more (${list.length - shown} left)</button>` : "");
 }
 
+/* =========================================================
+   Progress chart: one line per exercise / body stat over time.
+   Values of very different sizes (or units) each get their own
+   band on the y axis, and the empty distance between the bands
+   is collapsed (shown as a break mark). Hand-drawn SVG.
+   ========================================================= */
+const PALETTE = ["#ffc83d", "#4f8cff", "#3ddc84", "#ff7ab6", "#b18cff", "#ff9f43", "#2ed3d3", "#ff5a4f"];
+const RANGES = { "1M": 30, "3M": 91, "6M": 182, "1Y": 365, "All": 0 };
+const MIN_SPAN = 7 * DAY;
+const sumOf = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+const maxOf = (a, f) => { let m = null; for (const x of a) { const v = f(x); if (v != null && !isNaN(v) && (m == null || v > m)) m = v; } return m; };
+// kind of exercise -> [id, label, unit, value of one session's sets]
+const METRICS = {
+  weighted: [
+    ["e1rm", "Est. 1RM", "kg", s => maxOf(s, x => x.kg > 0 && x.reps ? x.kg * (x.reps > 1 ? 1 + x.reps / 30 : 1) : null)],
+    ["max", "Max weight", "kg", s => maxOf(s, x => x.kg > 0 ? x.kg : null)],
+    ["vol", "Volume", "kg", s => sumOf(s, x => x.kg > 0 && x.reps ? x.kg * x.reps : 0)]],
+  reps: [
+    ["maxreps", "Max reps", "reps", s => maxOf(s, x => x.reps)],
+    ["totreps", "Total reps", "reps", s => sumOf(s, x => x.reps)]],
+  cardio: [
+    ["dist", "Distance", "km", s => sumOf(s, x => x.km)],
+    ["pace", "Pace", "min/km", s => { const v = s.filter(x => x.km > 0 && x.sec > 0), km = sumOf(v, x => x.km); return km ? sumOf(v, x => x.sec) / 60 / km : null; }],
+    ["time", "Duration", "min", s => sumOf(s, x => x.sec) / 60]],
+  timed: [
+    ["hold", "Longest hold", "s", s => maxOf(s, x => x.sec)],
+    ["tottime", "Total time", "min", s => sumOf(s, x => x.sec) / 60]]
+};
+
+const PG_KEY = "gym-progress-v1";
+const pg = (() => {
+  const def = {
+    workouts: { series: null, src: null, range: "3M", scale: "abs" },          // series null = follow the latest session
+    body: { hidden: ["fat (kg)", "TBW (kg)", "BMR (kJ)", "Waist (cm)"], range: "All", scale: "abs" }
+  };
+  try { const s = JSON.parse(localStorage.getItem(PG_KEY)) || {}; for (const k in def) Object.assign(def[k], s[k]); } catch(e) {}
+  return def;
+})();
+const savePg = () => { try { localStorage.setItem(PG_KEY, JSON.stringify(pg)); } catch(e) {} };
+const pgView = { workouts: null, body: null };    // custom pan/zoom window, null = use the range preset
+let pgData = [], exIndex = new Map(), kindCache = new Map(), curWs = [], layout = null;
+
+// exercise name -> [{ t, sets }] oldest first (same exercise twice in a workout = one point)
+function buildExIndex(ws){
+  exIndex = new Map(); kindCache = new Map();
+  for (const w of ws) for (const e of w.exercises) {
+    const t = w._start.getTime();
+    if (!exIndex.has(e.name)) exIndex.set(e.name, []);
+    const arr = exIndex.get(e.name), last = arr[arr.length - 1];
+    if (last && last.t === t) last.sets.push(...(e.sets || [])); else arr.push({ t, sets: [...(e.sets || [])] });
+  }
+  for (const a of exIndex.values()) a.reverse();
+}
+function kindOf(name){
+  if (kindCache.has(name)) return kindCache.get(name);
+  const sets = (exIndex.get(name) || []).flatMap(x => x.sets).filter(s => s.type !== "warmup");
+  const k = sets.some(s => s.kg > 0 && s.reps) ? "weighted" : sets.some(s => s.km > 0) ? "cardio"
+    : sets.some(s => s.reps) ? "reps" : sets.some(s => s.sec) ? "timed" : "weighted";
+  kindCache.set(name, k); return k;
+}
+const uniq = a => [...new Set(a)];
+function wSeries(){
+  const st = pg.workouts;
+  if (st.series) return st.series.filter(s => exIndex.has(s.name));
+  const w = curWs[0];
+  return w ? uniq(w.exercises.map(e => e.name)).map(name => ({ name, mode: null })) : [];
+}
+function materialize(){          // freeze the current selection before editing it
+  const st = pg.workouts;
+  if (!st.series) { const w = curWs[0]; st.series = wSeries(); st.src = w ? { title: w.title || "Workout", t: w._start.getTime() } : null; }
+  else st.series = wSeries();
+}
+function edited(){ const st = pg.workouts; if (st.src) st.src.edited = true; savePg(); refresh(); }
+
+function progressSeries(){
+  if (tab === "workouts") return wSeries().map((s, i) => {
+    const kind = kindOf(s.name), ms = METRICS[kind], m = ms.find(x => x[0] === s.mode) || ms[0];
+    const pts = exIndex.get(s.name).map(x => ({ t: x.t, v: m[3](x.sets.filter(st => st.type !== "warmup")) }))
+      .filter(p => p.v != null && isFinite(p.v) && p.v > 0);
+    return { id: s.name, label: s.name, unit: m[2], color: PALETTE[i % PALETTE.length], pts, kind, mode: m[0] };
+  });
+  const list = bodyRows().reverse();
+  return BODY_FIELDS.map(([k, l, u], i) => ({
+    id: k, label: l, unit: u, color: PALETTE[i % PALETTE.length], hidden: pg.body.hidden.includes(k),
+    pts: list.map(r => ({ t: r._d.getTime(), v: r[k] === "" || r[k] == null ? NaN : Number(r[k]) })).filter(p => isFinite(p.v))
+  })).filter(s => s.pts.length);
+}
+
+function fmtVal(v, unit, tick){
+  if (unit === "min/km") { let m = Math.floor(v), s = Math.round((v - m) * 60); if (s === 60) { m++; s = 0; } return `${m}:${pad(s)}${tick ? "" : " /km"}`; }
+  if (unit === "%" && !tick) return (v > 0 ? "+" : "") + v.toFixed(1) + "%";
+  const a = Math.abs(v);
+  const n = a >= 10000 ? +(v / 1000).toFixed(a >= 100000 ? 0 : 1) + "k" : a >= 1000 ? Math.round(v).toLocaleString() : +v.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2);
+  return tick ? String(n) : `${n} ${unit}`;
+}
+function niceTicks(lo, hi, count){
+  const raw = (hi - lo) / Math.max(1, count), mag = 10 ** Math.floor(Math.log10(raw)), nrm = raw / mag;
+  const step = (nrm < 1.5 ? 1 : nrm < 3 ? 2 : nrm < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function xTicks(x0, x1, w){
+  const max = Math.max(2, Math.floor(w / 62)), span = (x1 - x0) / DAY, out = [];
+  const d = new Date(x0); d.setHours(0, 0, 0, 0);
+  const dayStep = [1, 2, 7, 14].find(n => span / n <= max);
+  if (dayStep) {
+    if (dayStep >= 7) d.setDate(d.getDate() - ((d.getDay() + 6) % 7));     // weeks start on Monday
+    for (; d.getTime() <= x1; d.setDate(d.getDate() + dayStep))
+      if (d.getTime() >= x0) out.push([d.getTime(), d.toLocaleDateString(undefined, { day: "numeric", month: "short" })]);
+    return out;
+  }
+  const mStep = [1, 2, 3, 6, 12, 24, 60].find(n => span / 30.44 / n <= max) || 120;
+  for (d.setDate(1); d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) {
+    if ((d.getFullYear() * 12 + d.getMonth()) % mStep || d.getTime() < x0) continue;
+    out.push([d.getTime(), d.getMonth() === 0 || mStep >= 12 ? String(d.getFullYear()) : d.toLocaleDateString(undefined, { month: "short" })]);
+  }
+  return out;
+}
+
+const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); };
+function dataBounds(){
+  let a = Infinity, b = -Infinity;
+  for (const s of pgData) if (!s.hidden) for (const p of s.pts) { if (p.t < a) a = p.t; if (p.t > b) b = p.t; }
+  return a <= b ? [a, b] : null;
+}
+function rangeView(){
+  const days = RANGES[pg[tab].range] ?? 91, end = endOfToday();
+  if (days) return [end - days * DAY, end];
+  const b = dataBounds(); if (!b) return [end - 91 * DAY, end];
+  const span = Math.max(b[1] - b[0], MIN_SPAN), p = span * .04;
+  return [b[0] - p, b[0] + span + p];
+}
+function clampView([a, b]){
+  const bd = dataBounds() || [endOfToday() - 91 * DAY, endOfToday()];
+  const maxSpan = Math.max(bd[1] - bd[0], 365 * DAY) * 1.5;
+  let span = Math.min(Math.max(MIN_SPAN, b - a), maxSpan);
+  const c = (a + b) / 2; a = c - span / 2;
+  const hi = Math.max(endOfToday(), bd[1]) + span * .2, lo = Math.min(bd[0], hi - span) - span * .5;
+  a = Math.max(lo, Math.min(a, hi - span));
+  return [a, a + span];
+}
+const curView = () => pgView[tab] || rangeView();
+function setView(v){ pgView[tab] = clampView(v); drawChart(); }
+function zoomAt(f, px){
+  if (!layout) return;
+  const [v0, v1] = curView(), t = v0 + (px - layout.L) / layout.pw * (v1 - v0);
+  setView([t - (t - v0) * f, t + (v1 - t) * f]);
+}
+
+// group series into y bands: same unit + overlapping value range share a band
+function makeBands(ser, x0, x1, single){
+  for (const s of ser) {
+    let vis = s.yp.filter(p => p.t >= x0 && p.t <= x1);
+    if (!vis.length) vis = [[...s.yp].reverse().find(p => p.t < x0), s.yp.find(p => p.t > x1)].filter(Boolean);
+    s.lo = Math.min(...vis.map(p => p.v)); s.hi = Math.max(...vis.map(p => p.v));
+  }
+  if (single) return [{ unit: "%", lo: Math.min(0, ...ser.map(s => s.lo)), hi: Math.max(0, ...ser.map(s => s.hi)), series: ser }];
+  const byUnit = new Map();
+  for (const s of ser) { if (!byUnit.has(s.yu)) byUnit.set(s.yu, []); byUnit.get(s.yu).push(s); }
+  const out = [];
+  for (const [unit, list] of byUnit) {
+    const bands = [];
+    for (const s of [...list].sort((a, b) => a.lo - b.lo)) {
+      const cur = bands[bands.length - 1];
+      if (cur && s.lo <= cur.hi + .5 * Math.max(cur.hi - cur.lo, s.hi - s.lo, Math.abs(s.hi) * .1)) {
+        cur.hi = Math.max(cur.hi, s.hi); cur.series.push(s);
+      } else bands.push({ unit, lo: s.lo, hi: s.hi, series: [s] });
+    }
+    out.push(...bands.reverse());          // bigger numbers on top
+  }
+  return out;
+}
+
+function drawChart(){
+  const box = $("pgChart"), svg = $("pgSvg"), W = box.clientWidth;
+  hideTip();
+  document.querySelectorAll("#pgCtrl [data-r]").forEach(b => b.classList.toggle("on", !pgView[tab] && b.dataset.r === pg[tab].range));
+  if (!W) return;
+  const list = pgData.filter(s => !s.hidden && s.pts.length);
+  if (!list.length) {
+    layout = null; svg.setAttribute("viewBox", `0 0 ${W} 120`); svg.style.height = "120px";
+    svg.innerHTML = `<text class="pg-empty" x="${W / 2}" y="64">${tab === "workouts" ? "Add an exercise below to chart it" : "Turn on a stat below to chart it"}</text>`;
+    return;
+  }
+  const [x0, x1] = curView(), pct = pg[tab].scale === "pct";
+  const ser = list.map(s => {
+    if (!pct) return { ...s, yu: s.unit, yp: s.pts.map(p => ({ t: p.t, v: p.v, raw: p.v })) };
+    const base = (s.pts.find(p => p.t >= x0) || s.pts[s.pts.length - 1]).v;
+    return { ...s, yu: "%", yp: s.pts.map(p => ({ t: p.t, v: (p.v / base - 1) * 100, raw: p.v })) };
+  });
+  const bands = makeBands(ser, x0, x1, pct);
+  const L = 54, R = 8, T = 8, B = 20, GAP = 18, n = bands.length;
+  const H = Math.max(230, T + B + n * 58 + (n - 1) * GAP), pw = W - L - R, bh = (H - T - B - GAP * (n - 1)) / n;
+  const X = t => L + (t - x0) / (x1 - x0) * pw;
+  let g = "", lines = "";
+  for (const [t, lab] of xTicks(x0, x1, pw)) {
+    const x = X(t); if (x < L + 10 || x > L + pw - 10) continue;
+    g += `<line class="xg" x1="${x}" y1="${T}" x2="${x}" y2="${H - B}"/><text class="xl" x="${x}" y="${H - 5}">${lab}</text>`;
+  }
+  bands.forEach((b, i) => {
+    b.top = T + i * (bh + GAP); b.bot = b.top + bh;
+    let lo = b.lo, hi = b.hi;
+    if (hi - lo < 1e-9) { const d = Math.max(Math.abs(hi) * .05, pct ? 1 : .5); lo -= d; hi += d; }
+    else { const p = (hi - lo) * .12; lo -= p; hi += p; }
+    if (!pct && b.lo >= 0 && lo < 0) lo = 0;
+    const Y = v => b.bot - (v - lo) / (hi - lo) * bh;
+    g += `<line class="ax" x1="${L}" y1="${b.top}" x2="${L}" y2="${b.bot}"/>`;
+    const ticks = niceTicks(lo, hi, Math.max(2, Math.min(5, Math.floor(bh / 28))));
+    ticks.forEach((v, k) => {                // the top tick also names the unit, outside the plot so lines never cover it
+      const y = Y(v), u = k === ticks.length - 1 ? ` <tspan class="unit">${esc(pct ? "%" : b.unit === "min/km" ? "/km" : b.unit)}</tspan>` : "";
+      g += `<line class="${pct && v === 0 ? "zero" : "grid"}" x1="${L}" y1="${y}" x2="${L + pw}" y2="${y}"/><text class="yl" x="${L - 5}" y="${y + 3.5}">${fmtVal(v, b.unit, true)}${u}</text>`;
+    });
+    if (i) { const m = b.top - GAP / 2; g += `<line class="brk" x1="${L}" y1="${m}" x2="${L + pw}" y2="${m}"/><path class="brkm" d="M${L - 4} ${m + 2} l9 -4 M${L - 4} ${m + 6} l9 -4"/>`; }
+    lines += `<clipPath id="pgc${i}"><rect x="${L}" y="${b.top - 5}" width="${pw}" height="${bh + 10}"/></clipPath><g clip-path="url(#pgc${i})">`;
+    for (const s of b.series) {
+      const p = s.yp; let i0 = p.findIndex(q => q.t >= x0), i1 = p.findIndex(q => q.t > x1);
+      i0 = Math.max(0, (i0 < 0 ? p.length : i0) - 1); i1 = i1 < 0 ? p.length - 1 : i1;
+      const seg = p.slice(i0, i1 + 1), inView = seg.filter(q => q.t >= x0 && q.t <= x1);
+      lines += `<path class="ln" stroke="${s.color}" d="${seg.map((q, k) => `${k ? "L" : "M"}${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join("")}"/>`;
+      const r = inView.length > pw / 7 ? 0 : inView.length > pw / 18 ? 2 : 3;
+      if (r) lines += inView.map(q => `<circle cx="${X(q.t).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${r}" fill="${s.color}"/>`).join("");
+    }
+    lines += "</g>";
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px";
+  svg.innerHTML = g + lines + `<line class="cross" y1="${T}" y2="${H - B}"/>`;
+  layout = { L, pw, x0, x1, ser, X };
+}
+
+function hideTip(){
+  $("pgTip").style.display = "none";
+  const c = $("pgSvg").querySelector(".cross"); if (c) c.style.display = "none";
+}
+function showTip(clientX){
+  if (!layout) return;
+  const { L, pw, x0, x1, ser, X } = layout, svg = $("pgSvg"), tip = $("pgTip");
+  const rect = svg.getBoundingClientRect(), t = x0 + (clientX - rect.left - L) / pw * (x1 - x0);
+  let best = null;
+  for (const s of ser) for (const p of s.yp) if (p.t >= x0 && p.t <= x1 && (best == null || Math.abs(p.t - t) < Math.abs(best - t))) best = p.t;
+  if (best == null) return hideTip();
+  const pct = pg[tab].scale === "pct";
+  tip.innerHTML = `<b>${fmtDay(new Date(best))}</b>` + ser.map(s => {
+    const p = s.yp.find(q => q.t === best); if (!p) return "";
+    return `<div><i style="background:${s.color}"></i>${esc(s.label)} <em>${pct ? fmtVal(p.v, "%") + " · " : ""}${fmtVal(p.raw, s.unit)}</em></div>`;
+  }).join("");
+  tip.style.display = "block";
+  const x = X(best), w = tip.offsetWidth;
+  tip.style.left = Math.min(Math.max(0, x - w / 2), rect.width - w) + "px";
+  const c = svg.querySelector(".cross"); c.setAttribute("x1", x); c.setAttribute("x2", x); c.style.display = "block";
+}
+
+function renderProgress(){
+  const st = pg[tab];
+  pgData = progressSeries();
+  document.querySelectorAll("#pgScale button").forEach(b => b.classList.toggle("on", b.dataset.s === st.scale));
+  let src = "";
+  if (tab === "workouts") {
+    if (!st.series) { const w = curWs[0]; if (w) src = `<span>Latest session · ${esc(w.title || "Workout")} · ${fmtDay(w._start)}</span>`; }
+    else src = `<span>${st.src && st.src.t ? `${st.src.edited ? "Edited from" : "From"} ${esc(st.src.title)} · ${fmtDay(new Date(st.src.t))}` : "Custom selection"}</span><button id="pgReset">↺ Use latest session</button>`;
+    const used = new Set(pgData.map(s => s.id));
+    const names = [...exIndex.entries()].filter(([n]) => !used.has(n)).sort((a, b) => b[1][b[1].length - 1].t - a[1][a[1].length - 1].t).map(([n]) => n);
+    $("pgEdit").innerHTML = `<div class="pg-rows">${pgData.map((s, i) => `<div class="pg-row" style="--c:${s.color}"><i></i>
+        <span class="n">${esc(s.label)}${s.pts.length ? "" : " <small>· no numbers logged</small>"}</span>
+        <select data-i="${i}" aria-label="What to chart">${METRICS[s.kind].map(m => `<option value="${m[0]}"${m[0] === s.mode ? " selected" : ""}>${m[1]}</option>`).join("")}</select>
+        <button class="x" data-x="${i}" aria-label="Remove">✕</button></div>`).join("")}
+      <select class="pg-add" id="pgAdd"><option value="">+ Add exercise…</option>${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></div>`;
+  } else {
+    $("pgEdit").innerHTML = `<div class="pg-chips">${pgData.map(s => `<button class="pg-chip${s.hidden ? "" : " on"}" data-k="${esc(s.id)}" style="--c:${s.color}"><i></i>${esc(s.label)}</button>`).join("")}</div>`;
+  }
+  $("pgSrc").innerHTML = src;
+  drawChart();
+}
+
+(function initProgress(){
+  const svg = $("pgSvg"), ptrs = new Map();
+  let drag = null, pinch = null, lastW = 0;
+  svg.addEventListener("pointerdown", e => {
+    ptrs.set(e.pointerId, e.clientX);
+    if (ptrs.size === 1) { drag = { x: e.clientX, view: curView(), moved: false }; if (e.pointerType === "mouse") svg.setPointerCapture(e.pointerId); }
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.max(20, Math.abs(a - b)), mid: (a + b) / 2, view: curView() }; drag = null; }
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") showTip(e.clientX); return; }
+    ptrs.set(e.pointerId, e.clientX);
+    if (!layout) return;
+    const rect = svg.getBoundingClientRect();
+    if (pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()], f = pinch.d / Math.max(20, Math.abs(a - b)), [v0, v1] = pinch.view;
+      const tm = v0 + (pinch.mid - rect.left - layout.L) / layout.pw * (v1 - v0);
+      setView([tm - (tm - v0) * f, tm + (v1 - tm) * f]);
+    } else if (drag) {
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 6) return;
+      if (!drag.moved) { drag.moved = true; if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId); }
+      const [v0, v1] = drag.view, sh = -dx / layout.pw * (v1 - v0);
+      setView([v0 + sh, v1 + sh]);
+    }
+  });
+  const end = e => {
+    if (drag && !drag.moved && e.type === "pointerup") showTip(e.clientX);
+    ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
+  };
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !ptrs.size) hideTip(); });
+  svg.addEventListener("wheel", e => {
+    if (!layout) return;
+    const rect = svg.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey || e.altKey) { e.preventDefault(); zoomAt(Math.exp(e.deltaY * .01), e.clientX - rect.left); }
+    else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); const [v0, v1] = curView(), sh = e.deltaX / layout.pw * (v1 - v0); setView([v0 + sh, v1 + sh]); }
+  }, { passive: false });
+  new ResizeObserver(() => { const w = $("pgChart").clientWidth; if (w !== lastW) { lastW = w; drawChart(); } }).observe($("pgChart"));
+
+  $("pgScale").onclick = e => { const b = e.target.closest("button"); if (!b) return; pg[tab].scale = b.dataset.s; savePg(); renderProgress(); };
+  $("pgCtrl").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.r) { pg[tab].range = b.dataset.r; pgView[tab] = null; savePg(); drawChart(); }
+    else if (b.dataset.z && layout) zoomAt(+b.dataset.z, layout.L + layout.pw / 2);
+  };
+  $("pgSrc").onclick = e => { if (e.target.id !== "pgReset") return; pg.workouts.series = null; pg.workouts.src = null; savePg(); refresh(); };
+  $("pgEdit").onchange = e => {
+    const el = e.target;
+    if (el.dataset.i != null) { materialize(); const s = pg.workouts.series[+el.dataset.i]; if (s) s.mode = el.value; edited(); }
+    else if (el.id === "pgAdd" && el.value) { materialize(); pg.workouts.series.push({ name: el.value, mode: null }); edited(); }
+  };
+  $("pgEdit").onclick = e => {
+    const x = e.target.closest("[data-x]"), chip = e.target.closest(".pg-chip");
+    if (x) { materialize(); pg.workouts.series.splice(+x.dataset.x, 1); edited(); }
+    else if (chip) {
+      const h = pg.body.hidden, k = chip.dataset.k, i = h.indexOf(k);
+      i >= 0 ? h.splice(i, 1) : h.push(k); savePg(); renderProgress();
+    }
+  };
+  $("list").addEventListener("click", e => {
+    const cb = e.target.closest(".chart-btn"), pin = e.target.closest(".ex-pin");
+    if (cb) {
+      const w = curWs[+cb.dataset.w]; if (!w) return;
+      pg.workouts.series = uniq(w.exercises.map(x => x.name)).map(name => ({ name, mode: null }));
+      pg.workouts.src = { title: w.title || "Workout", t: w._start.getTime() };
+      pgView.workouts = null; savePg(); refresh();
+      const t = w._start.getTime(), [a, b] = rangeView();
+      if (t < a) setView([t - (b - a) * .8, t + (b - a) * .2]);   // old session: scroll the chart back to it
+      $("pg").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (pin) {
+      materialize();
+      const s = pg.workouts.series, i = s.findIndex(x => x.name === pin.dataset.n);
+      i >= 0 ? s.splice(i, 1) : s.push({ name: pin.dataset.n, mode: null });
+      edited();
+    }
+  });
+})();
+
 function refresh(){
   alerts();
-  const ws = workouts();
+  const ws = workouts(); curWs = ws; buildExIndex(ws);
   updateStats(ws); updateMuscles(ws);
-  const el = $("list");
+  const el = $("list"), pgEl = $("pg");
+  if (pgEl.parentNode === el) $("addBtn").before(pgEl);     // park the chart before the list is redrawn
   const open = new Set([...el.querySelectorAll(".item.open")].map(x => [...el.querySelectorAll(".item")].indexOf(x)));
-  if (!loaded(tab)) { el.innerHTML = '<p class="empty">Loading…</p>'; return; }
+  if (!loaded(tab)) { pgEl.hidden = true; el.innerHTML = '<p class="empty">Loading…</p>'; return; }
   el.innerHTML = tab === "workouts" ? renderWorkouts(ws) : renderBody();
+  const latest = el.querySelector(".latest");
+  if (tab === "body" && latest) latest.after(pgEl);            // body stats: chart sits under the Latest card
+  pgEl.hidden = tab === "body" ? !latest : !ws.length;
   el.querySelectorAll(".item").forEach((it, i) => {
     if (open.has(i)) it.classList.add("open");
     it.querySelector(".item-head").onclick = () => it.classList.toggle("open");
   });
   const more = $("more"); if (more) more.onclick = () => { shown += 15; refresh(); };
   $("addBtn").textContent = tab === "workouts" ? "+ Add workout" : "+ Add measurement";
+  renderProgress();
 }
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
